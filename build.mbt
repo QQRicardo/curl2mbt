@@ -311,6 +311,7 @@ fn Settings::build(self : Settings) -> RequestPlan? {
     time_condition: self.time_cond.map(entry => entry.0),
     retry: self.build_retry(),
     write_out: self.write_out,
+    stderr_file: self.stderr_file,
     proxy,
   })
 }

@@ -163,6 +163,9 @@ pub fn RequestPlan::to_json(self : RequestPlan) -> Json {
   if self.etag_save is Some(path) {
     out["etag_save"] = Json::string(path)
   }
+  if self.stderr_file is Some(path) {
+    out["stderr_file"] = Json::string(path)
+  }
   if !self.cookie_files.is_empty() {
     out["cookie_files"] = Json::array(
       self.cookie_files.map(path => Json::string(path)),
@@ -393,7 +396,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     "max_redirects", "cookie_engine", "insecure", "fail_on_error", "fail_with_body",
     "output_file", "create_dirs", "max_time_ms", "retry", "write_out", "proxy", "no_clobber",
     "remove_on_error", "max_filesize", "connect_timeout_ms", "request_target", "etag_compare",
-    "etag_save", "time_condition", "header_files", "cookie_files",
+    "etag_save", "time_condition", "header_files", "cookie_files", "stderr_file",
   ])
   if plan.integer("version", min=1) != Some(plan_version) {
     bad_plan("version", "must be \{plan_version}")
@@ -523,6 +526,12 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     }
   }
   let etag_save = etag_file("etag_save")
+  let stderr_file = match plan.fields.get("stderr_file") {
+    None => None
+    Some(String(path)) if path != "" && !path.contains("\u0000") =>
+      Some(well_formed("stderr_file", path))
+    Some(_) => bad_plan("stderr_file", "is not the name of a file")
+  }
   let cookie_files : Array[String] = match plan.fields.get("cookie_files") {
     None => []
     Some(Array([_, ..] as items)) =>
@@ -736,6 +745,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     etag_save,
     header_files,
     cookie_files,
+    stderr_file,
     time_condition,
     retry,
     write_out,

@@ -199,6 +199,9 @@ fn RequestPlan::curl_arguments(
     !headers.iter().any(header => same_name(header.name, "Content-Type")) {
     option("-H", Argument::text("Content-Type:"))
   }
+  if self.stderr_file is Some(path) {
+    option("--stderr", Argument::text(path))
+  }
   for path in self.cookie_files {
     option("-b", Argument::text(path))
   }

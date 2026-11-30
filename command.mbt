@@ -131,6 +131,8 @@ priv struct Settings {
   header_files : Array[String]
   /// The files of `-b FILE`, in order.
   cookie_files : Array[(String, Location)]
+  /// `--stderr`.
+  mut stderr_file : String?
 }
 
 ///|
@@ -144,7 +146,6 @@ fn output_only(name : String) -> String? {
     | "progress-bar"
     | "progress-meter"
     | "styled-output"
-    | "stderr"
     | "trace"
     | "trace-ascii"
     | "trace-config"
@@ -449,6 +450,7 @@ fn Settings::new(report : Report, windows~ : Bool) -> Settings {
     stdin_reader: None,
     header_files: [],
     cookie_files: [],
+    stderr_file: None,
   }
 }
 
@@ -635,6 +637,7 @@ fn Settings::apply(self : Settings, option : Occurrence) -> Unit {
       }
     "max-filesize" => self.apply_max_filesize(option)
     "write-out" => self.apply_write_out(option)
+    "stderr" => self.apply_stderr(option)
     "max-time" => self.apply_max_time(option)
     "connect-timeout" => self.apply_connect_timeout(option)
     "request-target" => self.apply_request_target(option)

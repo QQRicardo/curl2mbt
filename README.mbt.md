@@ -200,7 +200,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Where the response goes | `-o`, `-O`, `--remote-name-all`, `--output-dir`, `--create-dirs`, `--no-clobber`, `--remove-on-error`, `--max-filesize`; the first of `-o` and `-O` counts, and a later one is reported; `--no-clobber` and `--remove-on-error` not together with `--retry` |
 | ETags | `--etag-compare` and `--etag-save` with the name of a file |
 | Time conditions | `-z` with a date, read with the rules of curl, or the name of a file, after `-`, `=` or `+` |
-| What is written after the body | `-w` with `%{http_code}`, `%{response_code}`, `%{content_type}`, `%{size_download}`, `%{num_redirects}`, `%{url_effective}`, `%{method}`, `%{scheme}`, `%{urlnum}`, `%{filename_effective}`, `%{redirect_url}`, `%header{name}`, `%{stderr}` and `%{stdout}`, `%%` and the escapes of curl |
+| What is written after the body | `-w` with `%{http_code}`, `%{response_code}`, `%{content_type}`, `%{size_download}`, `%{num_redirects}`, `%{url_effective}`, `%{method}`, `%{scheme}`, `%{urlnum}`, `%{filename_effective}`, `%{redirect_url}`, `%header{name}`, `%{stderr}`, `%{stdout}` and `%output{FILE}`, `%%` and the escapes of curl; `--stderr` |
 | Variables | `--variable` with `name=value` or `%NAME`, which stays a reference to the environment variable; `--expand-` before any option that takes a value, with `{{name}}` and the functions `trim`, `json`, `url`, `b64` and `64dec` |
 | Reported as without effect on the request | options about headers in the output, progress and connection reuse |
 
@@ -349,6 +349,13 @@ Programs differ from curl in this:
   moonbitlang/async, unless the command sets a User-Agent, and no
   `Proxy-Connection`. On the JavaScript backend moonbitlang/async ignores the
   proxy, so programs with one are for native and wasm.
+- `%output{FILE}` and `%output{>>FILE}` make the file anew or append to it,
+  and a name that cannot be opened leaves the text where it went, as in
+  curl. curl for Windows opens these files, and that of `--stderr`, as text,
+  so that each line break becomes CR LF; programs write the bytes as they
+  are. `--stderr FILE` makes the file before anything else and gets what
+  `%{stderr}` writes, and `-` is the standard output; the errors of the
+  program itself still go to the standard error.
 - `%header{name}` writes the value of the field, and where the last
   response has several fields of that name, programs write all their values
   joined with commas, as moonbitlang/async gives them, where curl writes the

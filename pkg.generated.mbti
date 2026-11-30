@@ -143,6 +143,7 @@ pub struct RequestPlan {
   remove_on_error : Bool
   max_filesize : Int64?
   write_out : String?
+  stderr_file : String?
   max_time_ms : Int32?
   connect_timeout_ms : Int32?
   request_target : String?

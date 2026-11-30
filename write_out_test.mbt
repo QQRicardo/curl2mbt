@@ -49,7 +49,7 @@ test "texts of -w that are rejected" {
   assert_eq(write_out_errors(["-w", "%header{x-a}"]), [])
   assert_eq(write_out_errors(["-w", "%header{x a}"]), ["unsupported-value"])
   assert_eq(write_out_errors(["-w", "%header{x-a"]), ["unsupported-value"])
-  assert_eq(write_out_errors(["-w", "%output{f}"]), ["unsupported-value"])
+  assert_eq(write_out_errors(["-w", "%output{f"]), ["unsupported-value"])
   assert_eq(write_out_errors(["-w", "@f"]), ["file-not-supported"])
   // curl writes the fragment, which the plan leaves out.
   let fragment = (text : String) => {

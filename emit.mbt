@@ -1083,6 +1083,11 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
       etag_compare_code.split("\n").map(line => line.to_owned()).collect(),
     )
   }
+  if self.needs_sink() {
+    self.import_package("moonbitlang/async/fs")
+    self.import_package("moonbitlang/async/stdio")
+    lines.append(sink_code.split("\n").map(line => line.to_owned()).collect())
+  }
   if !plan.cookie_files.is_empty() {
     self.import_package("moonbitlang/async/fs")
     self.import_package("moonbitlang/core/env")
@@ -1128,6 +1133,7 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
           "",
           "///|",
           "async fn main {",
+          ..self.stderr_statements(),
           ..self.etag_save_statements(),
           "  let (response, body) = \{attempt}",
         ],
@@ -1139,6 +1145,7 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
           "",
           "///|",
           "async fn main {",
+          ..self.stderr_statements(),
           ..self.etag_save_statements(),
           "  let (response, body) = \{call}",
         ],
@@ -1491,17 +1498,10 @@ fn Emitter::write_out_statements(
       pending.reset()
     }
   }
-  for part in parts {
+  let write_part = (part : WriteOutPart, pending : StringBuilder) => {
     match part {
       Text(text) => pending.write_string(escape_text(text))
-      ToStderr => {
-        flush()
-        stream = "stderr"
-      }
-      ToStdout => {
-        flush()
-        stream = "stdout"
-      }
+      ToStderr | ToStdout | ToFile(_, ..) => ()
       // The first value, where curl writes the first field of the name.
       Header(name) => {
         let variable = "header_\{lets.length()}"
@@ -1552,6 +1552,28 @@ fn Emitter::write_out_statements(
             )
         }
       }
+    }
+  }
+  if self.writes_to_files(parts) {
+    let sink = self.write_out_sink_statements(indent, parts, write_part)
+    let statements : Array[String] = lets
+      .iter()
+      .map(entry => "\{indent}let \{entry.0} = \{entry.1}")
+      .collect()
+    return statements + sink
+  }
+  let stderr = if plan.stderr_file is Some("-") { "stdout" } else { "stderr" }
+  for part in parts {
+    match part {
+      ToStderr => {
+        flush()
+        stream = stderr
+      }
+      ToStdout => {
+        flush()
+        stream = "stdout"
+      }
+      _ => write_part(part, pending)
     }
   }
   flush()

@@ -10,6 +10,9 @@ priv enum WriteOutPart {
   /// `%{stderr}` and `%{stdout}`: where what follows goes.
   ToStderr
   ToStdout
+  /// `%output{name}` and `%output{>>name}`: what follows goes to the file,
+  /// which is made anew or appended to.
+  ToFile(String, append~ : Bool)
 }
 
 ///|
@@ -97,12 +100,26 @@ fn parse_write_out(text : String) -> Result[Array[WriteOutPart], String] {
         } nobreak {
           None
         }
-        guard function == "header" && close is Some(close) else {
-          return Err(
-            "%output{...} of -w, and %header{ without }, are not supported",
-          )
+        guard close is Some(close) else {
+          return Err("%header{ and %output{ without } are not supported")
         }
         let name = String::from_array(chars[i + 8:close])
+        if function == "output" {
+          let (path, append) = match name.strip_prefix(">>") {
+            Some(path) => (path.to_owned(), true)
+            None => (name, false)
+          }
+          // curl keeps writing where it did for a name it cannot open.
+          if path != "" {
+            guard @utf8.encode(path).length() < 512 else {
+              return Err("the name of the file of %output{...} is too long")
+            }
+            flush()
+            parts.push(ToFile(path, append~))
+          }
+          i = close + 1
+          continue
+        }
         guard is_token(name) else {
           return Err("%header{...} of -w must name a header field")
         }
@@ -154,7 +171,7 @@ fn Settings::apply_write_out(self : Settings, option : Occurrence) -> Unit {
         option,
         "unsupported-value",
         message,
-        help="programs write %{http_code}, %{response_code}, %{content_type}, %{size_download}, %{num_redirects}, %{url_effective}, %{method}, %{scheme}, %{urlnum}, %{filename_effective}, %{redirect_url}, %header{name}, %{stderr} and %{stdout}",
+        help="programs write %{http_code}, %{response_code}, %{content_type}, %{size_download}, %{num_redirects}, %{url_effective}, %{method}, %{scheme}, %{urlnum}, %{filename_effective}, %{redirect_url}, %header{name}, %{stderr}, %{stdout} and %output{file}",
       )
   }
 }

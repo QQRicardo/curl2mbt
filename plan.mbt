@@ -91,6 +91,9 @@ pub struct RequestPlan {
   /// `-w`: what to write after the body, in the syntax of curl, with only
   /// the variables that programs write.
   write_out : String?
+  /// `--stderr`: the file that gets what `-w` writes to the standard error,
+  /// made before anything else; `-` is the standard output.
+  stderr_file : String?
   /// `-m`: the time each attempt may take.
   max_time_ms : Int32?
   /// `--connect-timeout`: the time that making each connection may take,
