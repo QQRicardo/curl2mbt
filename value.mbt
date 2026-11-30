@@ -7,7 +7,8 @@ pub(all) enum Piece {
   /// What the environment variable of this name holds when the request is
   /// made, as in `"Bearer $TOKEN"`.
   Env(String)
-  /// What the file holds when the request is made. Only in bodies.
+  /// What the file holds when the request is made. Only in bodies. The
+  /// path `-` is the standard input, which only data of a body reads, once.
   File(path~ : String, read~ : FileRead)
 }
 
@@ -98,6 +99,12 @@ pub fn Value::env_names(self : Value) -> Array[String] {
 ///|
 fn Value::has_file(self : Value) -> Bool {
   self.pieces.iter().any(piece => piece is File(_))
+}
+
+///|
+/// How many times the value reads the standard input, the file `-`.
+fn Value::stdin_reads(self : Value) -> Int32 {
+  self.pieces.iter().filter(piece => piece is File(path="-", ..)).count()
 }
 
 ///|

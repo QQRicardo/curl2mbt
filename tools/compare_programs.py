@@ -37,8 +37,19 @@ SECRETS = {
 
 # Each case is a command line, or a text for a POSIX shell; with the codes of
 # the reasons if it must be rejected.
+# What programs and curl get on the standard input.
+STDIN = b"from stdin \xe9\r\nx&y=z\0\n"
+
 CASES = [
     ["U"],
+    ["-d", "@-", "U"],
+    ["--data-binary", "@-", "U"],
+    ["--data-urlencode", "q@-", "U"],
+    ["--data-urlencode", "@-", "U"],
+    ["--json", "@-", "U"],
+    ["-d", "a=1", "-d", "@-", "U"],
+    (["-d", "@-", "--data-binary", "@-", "U"], ["conflicting-options"]),
+    (["--retry", "1", "-d", "@-", "U"], ["conflicting-options"]),
     ["U/a/../b?x=1&y=%20#f"],
     ["U/a|b\"<>^`c"],
     ["-g", "U/{a}?[b]"],
@@ -348,7 +359,6 @@ CASES = [
     (["-H", "TE: gzip", "-H", "Upgrade: h2c", "U"], ["unsupported-header"] * 2),
     (["-L", "-b", "a=b", "U"], ["unsupported-redirects"]),
     (["http://[::1]/"], ["unsupported-host"]),
-    (["-d", "@-", "U"], ["file-not-supported"]),
     (["-o", "", "U"], ["unsupported-value"]),
     (["--retry", "1", "--retry-connrefused", "U"], ["unsupported-option"]),
     (["--retry", "1.5", "U"], ["unsupported-value"]),
@@ -577,7 +587,7 @@ def run_in(files, command, environment):
     with open(os.path.join(work, "old"), "wb") as file:
         file.write(b"old content")
     before = snapshot(work)
-    result = subprocess.run(command, capture_output=True, env=environment, cwd=work)
+    result = subprocess.run(command, input=STDIN, capture_output=True, env=environment, cwd=work)
     after = snapshot(work)
     shutil.rmtree(directory, ignore_errors=True)
     changed = {k: v for k, v in after.items() if before.get(k) != v}

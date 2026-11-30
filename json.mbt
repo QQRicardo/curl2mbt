@@ -305,7 +305,8 @@ fn piece_from_json(path : String, json : Json) -> Piece raise PlanError {
 ///|
 fn file_from_json(item : Fields) -> Piece raise PlanError {
   let path = well_formed(item.at("file"), item.string("file"))
-  if path is ("" | "-") || path.contains("\u0000") {
+  // `-` is the standard input.
+  if path == "" || path.contains("\u0000") {
     bad_plan(item.at("file"), "is not the name of a file")
   }
   let lines = item.flag("without_line_breaks")
@@ -349,7 +350,11 @@ fn part_from_json(path : String, json : Json) -> Part raise PlanError {
   if filename is Some(found) && (found == "" || found.contains("\u0000")) {
     bad_plan(item.at("filename"), "is not the name of a file")
   }
-  { name, content: item.value("content"), filename, content_type, }
+  let content = item.value("content")
+  if content.stdin_reads() > 0 {
+    bad_plan(item.at("content"), "reads the standard input, which forms do not")
+  }
+  { name, content, filename, content_type, }
 }
 
 ///|
@@ -636,7 +641,13 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
           }
           Some(Upload(path))
         }
-        None => Some(Data(body.value("data")))
+        None => {
+          let data = body.value("data")
+          if data.stdin_reads() > 1 {
+            bad_plan(body.at("data"), "reads the standard input more than once")
+          }
+          Some(Data(data))
+        }
         Some(Array([_, ..] as items)) => {
           if headers
             .iter()
@@ -652,6 +663,9 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
         Some(_) => bad_plan("body.multipart", "must be an array with a part")
       }
     }
+  }
+  if retry is Some(_) && body is Some(Data(data)) && data.stdin_reads() > 0 {
+    bad_plan("retry", "sends the body again, which reads the standard input")
   }
   {
     http_method,

@@ -164,8 +164,8 @@ test "all errors are reported, in order" {
     content="unsupported-option@5-7 unsupported-option@12-20 bad-method@24-29 bad-url@30-44 several-urls@45-50 bad-header-name@54-67",
   )
   inspect(
-    findings("curl http://h/ -d @- | jq"),
-    content="file-not-supported@18-20 shell-syntax@21-22",
+    findings("curl http://h/ -d @ | jq"),
+    content="file-not-supported@18-19 shell-syntax@20-21",
   )
 }
 

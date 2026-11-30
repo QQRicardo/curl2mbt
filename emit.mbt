@@ -271,8 +271,13 @@ fn Emitter::bytes_value(self : Emitter, value : Value) -> String {
         "@utf8.encode(\{self.variable(name)})"
       }
       File(path~, read~) => {
-        self.import_package("moonbitlang/async/fs")
-        let file = "@fs.read_file(\"\{escape_text(path)}\").binary()"
+        let file = if path == "-" {
+          self.import_package("moonbitlang/async/stdio")
+          "@stdio.stdin.read_all().binary()"
+        } else {
+          self.import_package("moonbitlang/async/fs")
+          "@fs.read_file(\"\{escape_text(path)}\").binary()"
+        }
         match read {
           Whole => file
           WithoutLineBreaks => {

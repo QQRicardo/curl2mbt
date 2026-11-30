@@ -279,7 +279,7 @@ ARGV_CASES = [("same", case) for case in [
     (rejected("conflicting-options"), ["-I", "-d", "x", U]),
     (rejected("conflicting-options"), ["-r", "0-9", "-d", "x", U]),
     (rejected("file-not-supported"), ["-d", "@", U]),
-    (rejected("file-not-supported"), ["--json", "@-", U]),
+    (rejected("conflicting-options"), ["--json", "@-", "-d", "@-", U]),
     (rejected("file-not-supported"), ["--data-urlencode", "a@", U]),
     (rejected("data-may-be-empty"), ["-d", "@f", "-d", "x", U]),
     (rejected("data-may-be-empty"), ["--data-urlencode", "n@f", "-d", "@empty", U]),

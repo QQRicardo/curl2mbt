@@ -190,7 +190,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Method | `-X`, `-I`, `-G` |
 | URL | http and https; `--url`, `--url-query`, `-g`, `--path-as-is`, user information; `--request-target` with visible ASCII characters, which the request line has instead of the path and query, also after redirects, as in curl |
 | Header fields | `-H` with all its forms, `-A`, `-e`, `-b` with cookies, `-r` |
-| Body | `-d`, `--data-ascii`, `--data-binary`, `--data-raw`, `--data-urlencode`, `--json`, any number of them, also from files with `@` |
+| Body | `-d`, `--data-ascii`, `--data-binary`, `--data-raw`, `--data-urlencode`, `--json`, any number of them, also from files with `@` and from the standard input with `@-` |
 | Uploads | `-T` with a file, which becomes the last part of a URL that ends with `/`; with `--path-as-is`, `-T` and `--url-query` are rejected, because curl then normalizes the path anyway |
 | Forms | `-F` with text, files (`@`, `<`), `;type=` and `;filename=`; `--form-string` |
 | Authentication | Basic (`-u`), bearer tokens (`--oauth2-bearer`) |
@@ -205,7 +205,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Reported as without effect on the request | options about headers in the output, progress and connection reuse |
 
 Everything else is rejected: the other options of curl 8.19.0, `-K` inside a
-command, the standard input, header fields and cookies from files, forms inside
+command, the standard input other than for data, reading it twice or with `--retry`, which sends the body again, header fields and cookies from files, forms inside
 forms, several URLs, variables in URLs and file names, pipelines, redirections
 and substitutions, other protocols, header lines that change how the message is
 framed, and URLs that clients read differently.
@@ -293,7 +293,11 @@ the time zones GMT, UT, UTC and Z or a numeric offset; curl knows more names.
 `-z` with a date before 1970, together with `-r`, and together with a header
 line for the same field are rejected.
 Files that the command names are read when the program runs, relative to where
-it runs, and held in memory. The boundary of a form is one that occurs in none of
+it runs, and held in memory. So is the standard input of `@-`, all of it,
+before the request; as with a proxy, such programs are for native and wasm,
+where moonbitlang/async has a standard input. curl for Windows reads it as
+text for `--json`, without the CR of each CR LF, where programs keep every
+byte, as curl does elsewhere. The boundary of a form is one that occurs in none of
 its parts.
 
 With `-L` it follows redirects as curl does: what becomes of the method and the

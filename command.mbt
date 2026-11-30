@@ -125,6 +125,8 @@ priv struct Settings {
   mut path_as_is : Bool
   /// What `--variable` has set so far.
   variables : Map[String, Value]
+  /// The option that reads the standard input, which curl reads only once.
+  mut stdin_reader : Location?
 }
 
 ///|
@@ -440,6 +442,7 @@ fn Settings::new(report : Report, windows~ : Bool) -> Settings {
     globoff: false,
     path_as_is: false,
     variables: Map([]),
+    stdin_reader: None,
   }
 }
 
@@ -689,21 +692,37 @@ fn Settings::add_file(
     )
     return
   }
-  if path is ("" | "-") {
+  if path == "" {
     self.fail_at(
       option,
       "file-not-supported",
-      if path == "" {
-        "there is no name of a file after the @"
-      } else {
-        "reading the standard input is not supported"
-      },
+      "there is no name of a file after the @",
       help="name a file; with --data-raw a leading @ is data",
     )
     return
   }
+  if path == "-" && !self.read_stdin(option) {
+    return
+  }
   let value = Value::from_pieces([File(path~, read~)])
   self.add_data(option, value, separator)
+}
+
+///|
+/// Notes that `option` reads the standard input, unless another option
+/// already does.
+fn Settings::read_stdin(self : Settings, option : Occurrence) -> Bool {
+  if self.stdin_reader is Some(_) {
+    self.fail_at(
+      option,
+      "conflicting-options",
+      "curl reads the standard input only once, so that it is empty for this option",
+      help="read the standard input with one option",
+    )
+    return false
+  }
+  self.stdin_reader = Some(option.location)
+  true
 }
 
 ///|

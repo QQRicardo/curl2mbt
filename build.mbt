@@ -263,6 +263,14 @@ fn Settings::build(self : Settings) -> RequestPlan? {
   self.check_output_options(output_file)
   self.check_etag()
   self.check_time_cond()
+  if self.stdin_reader is Some(location) && self.retry_count is Some(_) {
+    self.report.error(
+      "conflicting-options",
+      "--retry sends the body again, and the standard input is read only once",
+      help="save the body to a file and read it with @FILE",
+      location~,
+    )
+  }
   Some({
     http_method,
     explicit_method: self.request is Some(_),
