@@ -768,6 +768,14 @@ fn Emitter::request_statements(
     let keyword = if self.drops_body().is_empty() { "let" } else { "let mut" }
     out.push("  \{keyword} with_body = true")
   }
+  if plan.auto_referer {
+    let first_referer = match
+      headers.search_by(entry => same_name(entry.0.name, "Referer")) {
+      Some(at) => headers[at].1
+      None => "\"\""
+    }
+    out.push("  let mut referer = \{first_referer}")
+  }
   out.push("  for redirects = 0; ; redirects = redirects + 1 {")
   out.append(self.connect_statements("    ", "origin", trust, proxy))
   out.push("    defer client.close()")
@@ -788,8 +796,15 @@ fn Emitter::request_statements(
     )
   }
 
+  // With ;auto the Referer changes with each redirect.
+  fn is_auto_referer(header : Header) -> Bool {
+    plan.auto_referer && same_name(header.name, "Referer")
+  }
+
   let always = headers.filter(entry => {
-    !is_credential(entry.0) && !goes_with_body(entry.0)
+    !is_credential(entry.0) &&
+    !goes_with_body(entry.0) &&
+    !is_auto_referer(entry.0)
   })
   push_map(
     out,
@@ -798,6 +813,11 @@ fn Emitter::request_statements(
     always.map(entry => (quoted(entry.0.name), entry.1)),
   )
   out.push("    }")
+  if plan.auto_referer {
+    out.push("    if referer != \"\" {")
+    out.push("      headers[\"Referer\"] = referer")
+    out.push("    }")
+  }
   out.append(self.etag_header("    "))
   out.append(self.file_time_header("    "))
   let credentials = headers.filter(entry => is_credential(entry.0))
@@ -902,6 +922,9 @@ fn Emitter::request_statements(
     "    let (next_origin, next_path) = redirect_target(origin, path, location)",
   )
   out.append(self.redirect_protocol_statements())
+  if plan.auto_referer {
+    out.push("    referer = origin + path")
+  }
   out.push("    origin = next_origin")
   out.push("    path = next_path")
   out.push("  }")

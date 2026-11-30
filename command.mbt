@@ -139,6 +139,8 @@ priv struct Settings {
   mut proto_redir : ((Bool, Bool), Location)?
   /// `--proto-default`, in lower case.
   mut proto_default : String?
+  /// Whether `-e` ends with `;auto`.
+  mut auto_referer : Bool
 }
 
 ///|
@@ -460,6 +462,7 @@ fn Settings::new(report : Report, windows~ : Bool) -> Settings {
     proto: None,
     proto_redir: None,
     proto_default: None,
+    auto_referer: false,
   }
 }
 
@@ -534,14 +537,7 @@ fn Settings::apply(self : Settings, option : Occurrence) -> Unit {
       if self.field_value(option) is Some(value) {
         self.user_agent = Some((value, option.location))
       }
-    "referer" =>
-      if option.value.any_byte(b => b == b';') {
-        self.fail_at(
-          option, "unsupported-value", "a referer with ; is not supported, because ;auto has a meaning of its own to curl",
-        )
-      } else if self.field_value(option) is Some(value) {
-        self.referer = if value.is_empty() { None } else { Some(value) }
-      }
+    "referer" => self.apply_referer(option)
     "cookie" => self.apply_cookie(option)
     "user" => self.apply_user(option)
     "oauth2-bearer" =>
@@ -872,6 +868,40 @@ fn Settings::apply_cookie(self : Settings, option : Occurrence) -> Unit {
   self.cookie_engine = true
   if self.field_value(option) is Some(value) && !value.is_empty() {
     self.cookies.push(value)
+  }
+}
+
+///|
+/// `-e`: the Referer, and with `;auto` at the end the previous URL as the
+/// Referer after each redirect.
+fn Settings::apply_referer(self : Settings, option : Occurrence) -> Unit {
+  let value = match option.value.to_text() {
+    Some(text) if text.has_suffix(";auto") => {
+      self.auto_referer = true
+      Value::literal(text[:text.length() - 5])
+    }
+    Some(_) => {
+      self.auto_referer = false
+      option.value
+    }
+    None => {
+      // A variable at the end could end with ;auto.
+      if !(option.value.pieces() is [.., Literal(_)]) ||
+        option.value.any_byte(b => b == b';') {
+        self.fail_at(
+          option,
+          "unsupported-value",
+          "curl gives ;auto at the end of -e a meaning of its own, which a variable could end with",
+          help="write -e with known text, or -H \"Referer: ...\"",
+        )
+        return
+      }
+      self.auto_referer = false
+      option.value
+    }
+  }
+  if self.field_value({ ..option, value, }) is Some(value) {
+    self.referer = if value.is_empty() { None } else { Some(value) }
   }
 }
 

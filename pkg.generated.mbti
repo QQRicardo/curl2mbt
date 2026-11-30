@@ -130,6 +130,7 @@ pub struct RequestPlan {
   body : Body?
   compressed : Bool
   follow_redirects : Bool
+  auto_referer : Bool
   location_trusted : Bool
   keep_post : Array[Int32]
   max_redirects : Int32

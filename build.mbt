@@ -309,6 +309,8 @@ fn Settings::build(self : Settings) -> RequestPlan? {
     etag_compare: self.etag_compare.map(entry => entry.0),
     etag_save: self.etag_save.map(entry => entry.0),
     header_files: self.header_files,
+    // A header line for Referer wins over it, as in curl.
+    auto_referer: self.auto_referer && self.follow && !self.has_line("Referer"),
     redirect_protocols: if self.follow {
       redirect_protocols
     } else {

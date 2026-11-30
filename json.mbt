@@ -163,6 +163,9 @@ pub fn RequestPlan::to_json(self : RequestPlan) -> Json {
   if self.etag_save is Some(path) {
     out["etag_save"] = Json::string(path)
   }
+  if self.auto_referer {
+    out["auto_referer"] = Json::boolean(true)
+  }
   if self.redirect_protocols != ["http", "https"] {
     out["redirect_protocols"] = Json::array(
       self.redirect_protocols.map(scheme => Json::string(scheme)),
@@ -402,7 +405,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     "output_file", "create_dirs", "max_time_ms", "retry", "write_out", "proxy", "no_clobber",
     "remove_on_error", "max_filesize", "connect_timeout_ms", "request_target", "etag_compare",
     "etag_save", "time_condition", "header_files", "cookie_files", "stderr_file",
-    "redirect_protocols",
+    "redirect_protocols", "auto_referer",
   ])
   if plan.integer("version", min=1) != Some(plan_version) {
     bad_plan("version", "must be \{plan_version}")
@@ -532,6 +535,10 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     }
   }
   let etag_save = etag_file("etag_save")
+  let auto_referer = plan.flag("auto_referer")
+  if auto_referer && !plan.flag("follow_redirects") {
+    bad_plan("auto_referer", "needs follow_redirects")
+  }
   let redirect_protocols : Array[String] = match
     plan.fields.get("redirect_protocols") {
     None => ["http", "https"]
@@ -773,6 +780,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     cookie_files,
     stderr_file,
     redirect_protocols,
+    auto_referer,
     time_condition,
     retry,
     write_out,

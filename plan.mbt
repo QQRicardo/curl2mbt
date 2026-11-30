@@ -57,6 +57,10 @@ pub struct RequestPlan {
   compressed : Bool
   /// `-L`.
   follow_redirects : Bool
+  /// `-e ";auto"` with `-L`: after each redirect, the Referer is the URL
+  /// that redirected, without credentials and fragment; the Referer of the
+  /// headers, if any, is that of the first request.
+  auto_referer : Bool
   /// `--location-trusted`: send credentials to every host that a redirect
   /// leads to, not only to the first one.
   location_trusted : Bool

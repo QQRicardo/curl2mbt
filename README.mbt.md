@@ -189,7 +189,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Config files | what `-K` reads: an option on each line, with or without dashes, its value after blanks, `=` or `:`, in quotes with `\t`, `\n`, `\r` and `\v`, or without; comments; CR LF; values are literal |
 | Method | `-X`, `-I`, `-G` |
 | URL | http and https; `--url`, `--url-query`, `-g`, `--path-as-is`, user information; `--proto-default` with http or https; `--request-target` with visible ASCII characters, which the request line has instead of the path and query, also after redirects, as in curl |
-| Header fields | `-H` with all its forms, also `-H @FILE` with a file of header lines, `-A`, `-e`, `-b` with cookies or a file of cookies, `-r` |
+| Header fields | `-H` with all its forms, also `-H @FILE` with a file of header lines, `-A`, `-e`, also with `;auto`, `-b` with cookies or a file of cookies, `-r` |
 | Body | `-d`, `--data-ascii`, `--data-binary`, `--data-raw`, `--data-urlencode`, `--json`, any number of them, also from files with `@` and from the standard input with `@-` |
 | Uploads | `-T` with a file, which becomes the last part of a URL that ends with `/`; with `--path-as-is`, `-T` and `--url-query` are rejected, because curl then normalizes the path anyway |
 | Forms | `-F` with text, files (`@`, `<`), `;type=` and `;filename=`; `--form-string` |
@@ -328,6 +328,10 @@ another host, unless `--location-trusted` sends them to every host. After a 301,
 `--post302` or `--post303` keeps it, as in curl; an upload is sent again after
 a 301 or 302. A redirect it cannot resolve with certainty ends the program with
 an error.
+With `-e` that ends with `;auto` the Referer after each redirect is the URL that
+redirected, without its fragment, as in curl; a header line for Referer wins
+over it, also as in curl, and a variable at the end of `-e` is rejected,
+since it could end with `;auto`.
 `--proto` and `--proto-redir` are read as curl 8.19 reads them; a program
 ends with an error at a redirect to http or https that they do not allow,
 as curl does, and a command whose URL `--proto` does not allow is rejected,

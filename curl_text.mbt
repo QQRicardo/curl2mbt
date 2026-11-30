@@ -152,9 +152,14 @@ fn RequestPlan::curl_arguments(
   } else if !headers.iter().any(header => same_name(header.name, "Accept")) {
     option("-H", Argument::text("Accept:"))
   }
-  if at("Referer") {
-    option("-e", Argument::value(headers[i].value))
+  // A Referer that ends with ;auto would mean more to curl.
+  if at("Referer") &&
+    !(headers[i].value.to_text() is Some(text) && text.has_suffix(";auto")) {
+    let auto = if self.auto_referer { ";auto" } else { "" }
+    option("-e", Argument::value(headers[i].value).concat(Argument::text(auto)))
     i += 1
+  } else if self.auto_referer {
+    option("-e", Argument::text(";auto"))
   }
   if at("Cookie") && self.cookie_engine {
     option("-b", Argument::value(headers[i].value))
