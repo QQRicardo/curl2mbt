@@ -733,7 +733,9 @@ fn Emitter::request_statements(
       entries.push(("\"Content-Length\"", "body.length().to_string()"))
     }
     let target = quoted(plan.request_target.unwrap_or(plan.url.target()))
-    let optional = self.etag_header("  ") + self.file_time_header("  ")
+    let optional = self.etag_header("  ") +
+      self.file_time_header("  ") +
+      self.header_file_statements("  ", headers, "false")
     if !optional.is_empty() {
       push_map(out, "  ", "let headers : @http.Headers = ", entries)
       out.push("  }")
@@ -816,6 +818,12 @@ fn Emitter::request_statements(
     out.push("      headers[\"Content-Length\"] = body.length().to_string()")
     out.push("    }")
   }
+  let other_host = if plan.location_trusted {
+    "false"
+  } else {
+    "origin != first"
+  }
+  out.append(self.header_file_statements("    ", headers, other_host))
   let changes = has_body && !plan.explicit_method && verb != "Get"
   // curl sends --request-target after every redirect.
   let target = match plan.request_target {
@@ -1049,6 +1057,9 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
   if plan.time_condition is Some({ time: FileTime(path), .. }) {
     lines.push("  let condition_time = file_time(\"\{escape_text(path)}\")")
   }
+  if self.header_fields_statement() is Some(statement) {
+    lines.push(statement)
+  }
   lines.append(body_lines)
   lines.append(request_lines)
   lines.push("}")
@@ -1069,6 +1080,12 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
   if plan.etag_compare is Some(_) {
     lines.append(
       etag_compare_code.split("\n").map(line => line.to_owned()).collect(),
+    )
+  }
+  if !plan.header_files.is_empty() {
+    self.import_package("moonbitlang/async/fs")
+    lines.append(
+      header_file_code.split("\n").map(line => line.to_owned()).collect(),
     )
   }
   if plan.etag_save is Some(_) {

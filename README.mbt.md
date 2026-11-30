@@ -189,7 +189,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Config files | what `-K` reads: an option on each line, with or without dashes, its value after blanks, `=` or `:`, in quotes with `\t`, `\n`, `\r` and `\v`, or without; comments; CR LF; values are literal |
 | Method | `-X`, `-I`, `-G` |
 | URL | http and https; `--url`, `--url-query`, `-g`, `--path-as-is`, user information; `--request-target` with visible ASCII characters, which the request line has instead of the path and query, also after redirects, as in curl |
-| Header fields | `-H` with all its forms, `-A`, `-e`, `-b` with cookies, `-r` |
+| Header fields | `-H` with all its forms, also `-H @FILE` with a file of header lines, `-A`, `-e`, `-b` with cookies, `-r` |
 | Body | `-d`, `--data-ascii`, `--data-binary`, `--data-raw`, `--data-urlencode`, `--json`, any number of them, also from files with `@` and from the standard input with `@-` |
 | Uploads | `-T` with a file, which becomes the last part of a URL that ends with `/`; with `--path-as-is`, `-T` and `--url-query` are rejected, because curl then normalizes the path anyway |
 | Forms | `-F` with text, files (`@`, `<`), `;type=` and `;filename=`; `--form-string` |
@@ -205,7 +205,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Reported as without effect on the request | options about headers in the output, progress and connection reuse |
 
 Everything else is rejected: the other options of curl 8.19.0, `-K` inside a
-command, the standard input other than for data, reading it twice or with `--retry`, which sends the body again, header fields and cookies from files, forms inside
+command, the standard input other than for data, reading it twice or with `--retry`, which sends the body again, header fields from the standard input, cookies from files, forms inside
 forms, several URLs, variables in URLs and file names, pipelines, redirections
 and substitutions, other protocols, header lines that change how the message is
 framed, and URLs that clients read differently.
@@ -292,6 +292,17 @@ unless `-f` fails first. It reads Last-Modified with the rules of curl and
 the time zones GMT, UT, UTC and Z or a numeric offset; curl knows more names.
 `-z` with a date before 1970, together with `-r`, and together with a header
 line for the same field are rejected.
+With `-H @FILE` the program reads the file when it runs and takes its lines
+as curl does: it skips empty lines and lines that start with `#`, and lines
+without a colon unless they are `Name;`. A field of the file replaces or
+removes one that curl adds on its own, such as Accept or the Content-Type of
+`-d`, and Authorization and Cookie of the file go only to the first host,
+unless `--location-trusted` sends them to every host, as in curl. A field that
+the command sets too, which curl would send twice, a field that occurs twice
+in the files, a line that starts with a blank or has a control character,
+such as the CR of a CR LF, which curl on Linux would send, and the fields
+Host, Connection, Content-Length, Transfer-Encoding, Upgrade, TE, Expect with
+a value and `User-Agent:` end the program with an error.
 Files that the command names are read when the program runs, relative to where
 it runs, and held in memory. So is the standard input of `@-`, all of it,
 before the request; as with a proxy, such programs are for native and wasm,

@@ -127,6 +127,8 @@ priv struct Settings {
   variables : Map[String, Value]
   /// The option that reads the standard input, which curl reads only once.
   mut stdin_reader : Location?
+  /// The files of `-H @FILE`, in order.
+  header_files : Array[String]
 }
 
 ///|
@@ -443,6 +445,7 @@ fn Settings::new(report : Report, windows~ : Bool) -> Settings {
     path_as_is: false,
     variables: Map([]),
     stdin_reader: None,
+    header_files: [],
   }
 }
 
@@ -665,16 +668,6 @@ fn Settings::apply(self : Settings, option : Occurrence) -> Unit {
 }
 
 ///|
-fn Settings::reject_file(self : Settings, option : Occurrence) -> Unit {
-  self.fail_at(
-    option,
-    "file-not-supported",
-    "reading header fields from a file is not supported",
-    help="put them in the command",
-  )
-}
-
-///|
 /// Adds the data of the file that `path` names.
 fn Settings::add_file(
   self : Settings,
@@ -766,7 +759,7 @@ fn Settings::apply_request(self : Settings, option : Occurrence) -> Unit {
 ///|
 fn Settings::apply_header(self : Settings, option : Occurrence) -> Unit {
   if option.value.prefix() is [b'@', ..] {
-    self.reject_file(option)
+    self.apply_header_file(option)
     return
   }
   let ignored = () => {

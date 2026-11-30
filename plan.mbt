@@ -103,6 +103,10 @@ pub struct RequestPlan {
   /// If-None-Match when the request is made, after the other fields; `""`
   /// if there is no such file or it is empty.
   etag_compare : String?
+  /// `-H @FILE`: files of header lines, read when the request is made. Their
+  /// fields replace or remove those that curl adds on its own, and must not
+  /// be among those that the command sets.
+  header_files : Array[String]
   /// `--etag-save`: the file that is made before the request and gets the
   /// ETag of each response with a status from 200 to 399.
   etag_save : String?

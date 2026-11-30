@@ -199,6 +199,9 @@ fn RequestPlan::curl_arguments(
     !headers.iter().any(header => same_name(header.name, "Content-Type")) {
     option("-H", Argument::text("Content-Type:"))
   }
+  for path in self.header_files {
+    option("-H", Argument::text("@" + path))
+  }
   // -g comes before -T, which it changes.
   if self.url.to_string().iter().any(is_glob_char) ||
     (self.body is Some(Upload(path)) && path.iter().any(is_glob_char)) {

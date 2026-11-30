@@ -163,6 +163,11 @@ pub fn RequestPlan::to_json(self : RequestPlan) -> Json {
   if self.etag_save is Some(path) {
     out["etag_save"] = Json::string(path)
   }
+  if !self.header_files.is_empty() {
+    out["header_files"] = Json::array(
+      self.header_files.map(path => Json::string(path)),
+    )
+  }
   if self.request_target is Some(target) {
     out["request_target"] = Json::string(target)
   }
@@ -383,7 +388,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     "max_redirects", "cookie_engine", "insecure", "fail_on_error", "fail_with_body",
     "output_file", "create_dirs", "max_time_ms", "retry", "write_out", "proxy", "no_clobber",
     "remove_on_error", "max_filesize", "connect_timeout_ms", "request_target", "etag_compare",
-    "etag_save", "time_condition",
+    "etag_save", "time_condition", "header_files",
   ])
   if plan.integer("version", min=1) != Some(plan_version) {
     bad_plan("version", "must be \{plan_version}")
@@ -513,6 +518,19 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     }
   }
   let etag_save = etag_file("etag_save")
+  let header_files : Array[String] = match plan.fields.get("header_files") {
+    None => []
+    Some(Array([_, ..] as items)) =>
+      items.map(item => {
+        match item {
+          String(path) if path is ("" | "-") || path.contains("\u0000") =>
+            bad_plan("header_files", "must hold names of files")
+          String(path) => well_formed("header_files", path)
+          _ => bad_plan("header_files", "must hold names of files")
+        }
+      })
+    Some(_) => bad_plan("header_files", "must be an array with a file")
+  }
   let create_dirs = plan.flag("create_dirs")
   let no_clobber = plan.flag("no_clobber")
   let remove_on_error = plan.flag("remove_on_error")
@@ -696,6 +714,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     request_target,
     etag_compare,
     etag_save,
+    header_files,
     time_condition,
     retry,
     write_out,

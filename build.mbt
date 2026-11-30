@@ -305,6 +305,7 @@ fn Settings::build(self : Settings) -> RequestPlan? {
     request_target: self.request_target.map(target => target.0),
     etag_compare: self.etag_compare.map(entry => entry.0),
     etag_save: self.etag_save.map(entry => entry.0),
+    header_files: self.header_files,
     time_condition: self.time_cond.map(entry => entry.0),
     retry: self.build_retry(),
     write_out: self.write_out,

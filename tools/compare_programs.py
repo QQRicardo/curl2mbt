@@ -77,6 +77,11 @@ CASES = [
     ["--oauth2-bearer", "sec ret", "U"],
     ["-H", "Authorization: Bearer sec ret", "-H", "X-Api-Key: k\u00e9y", "U"],
     ["-H", "Authorization: Basic dTpw", "U"],
+    ["-H", "@hdr", "-d", "x", "U"],
+    ["-H", "@hdr", "-H", "@hdr2", "-A", "agent", "U"],
+    ["-H", "@hdr2", "-L", "U/r/302?to=//HOSTV/x"],
+    ["-H", "@hdr2", "--location-trusted", "U/r/302?to=//HOSTV/x"],
+    ["-H", "@hdr2", "-L", "-d", "x", "U/r/303?to=/t"],
     ["-H", "Authorization: token v", "U"],
     ["-b", "c=1; d=2", "U"],
     ["-r", "0-3", "U"],
@@ -656,6 +661,9 @@ def main():
     for name, data in (
         ("f", b"a b\r\nc\0d&\xff\n"), ("empty", b""), ("tag", b'"t1"\n'),
         ("tags", b'"x"\r\n"y"\n'), ("blank", b" \n"),
+        ("hdr", b"X-File: one \xc3\xa9  \n# comment\n\n \t\nAccept: text/x\nX-Empty;\n"
+                b"Content-Type:\nno colon\nExpect:"),
+        ("hdr2", b"Authorization: Bearer t\nCookie: c=1\n  # indented comment\nContent-Type: text/y\n"),
     ):
         with open(os.path.join(files, name), "wb") as file:
             file.write(data)

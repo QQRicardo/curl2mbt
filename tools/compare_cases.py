@@ -353,7 +353,7 @@ ARGV_CASES = [("same", case) for case in [
     (rejected("file-not-supported"), ["--url-query", "@f", U]),
     (rejected("framing-header"), ["-F", "a=b", "-H", "Content-Type:", U]),
     (rejected("framing-header"), ["-F", "a=b", "-L", "-H", "Content-Type: multipart/form-data", U]),
-    (rejected("file-not-supported"), ["-H", "@x", U]),
+    (rejected("file-not-supported"), ["-H", "@-", U]),
     (rejected("file-not-supported"), ["-b", "x", U]),
     (rejected("file-not-supported"), ["-b", "@a=b", U]),
     (rejected("bad-header-name"), ["-H", " X: 1", U]),
