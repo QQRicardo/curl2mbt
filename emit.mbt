@@ -740,6 +740,7 @@ fn Emitter::request_statements(
       self.file_time_header("  ") +
       self.cookie_file_statements("  ") +
       self.netrc_statements("  ", self.netrc_host()) +
+      self.continue_at_header("  ") +
       self.header_file_statements("  ", headers, "false")
     if !optional.is_empty() {
       push_map(out, "  ", "let headers : @http.Headers = ", entries)
@@ -836,6 +837,7 @@ fn Emitter::request_statements(
     out.push("    }")
   }
   out.append(self.netrc_statements("    ", "origin_host(origin)"))
+  out.append(self.continue_at_header("    "))
   if has_body {
     out.push("    if with_body {")
     for entry in headers {
@@ -1084,6 +1086,17 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
     )
   }
   lines.append(self.transfer_code())
+  if plan.continue_at is Some(_) {
+    lines.append(
+      continue_at_code.split("\n").map(line => line.to_owned()).collect(),
+    )
+  }
+  if plan.continue_at is Some(FileEnd) {
+    lines.append([
+      "///|", "/// The size of the output file before the request, for -C -.", "let resume_from : Ref[Int64] = { val: 0 }",
+      "",
+    ])
+  }
   lines.append(self.timing_code())
   lines.append([
     "///|",
@@ -1189,6 +1202,7 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
           "async fn main {",
           ..self.stderr_statements(),
           ..self.etag_save_statements(),
+          ..self.continue_at_start(),
           "  let (response, body) = \{attempt}",
         ],
       )
@@ -1201,18 +1215,21 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
           "async fn main {",
           ..self.stderr_statements(),
           ..self.etag_save_statements(),
+          ..self.continue_at_start(),
           "  let (response, body) = \{call}",
         ],
       )
     }
   }
+  let fails = self.fails_condition()
   let check = [
-    "  if response.code >= 400 {", "    fail(\"HTTP status \\{response.code}\")",
+    "  if \{fails} {",
+    "    fail(\"HTTP status \\{response.code}\")",
     "  }",
   ]
   if plan.fail_on_error && !plan.fail_with_body {
     // curl writes what -w asks for before it fails.
-    lines.push("  if response.code >= 400 {")
+    lines.push("  if \{fails} {")
     lines.append(self.write_out_statements("    ", body_written=false))
     lines.append(["    fail(\"HTTP status \\{response.code}\")", "  }"])
   } else if !plan.fail_on_error && plan.max_filesize is None {
@@ -1235,6 +1252,7 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
       tail.append(self.output_statements("    "))
       tail.push("  }")
     }
+    _ if plan.continue_at is Some(_) => tail.append(self.continue_at_output())
     _ => tail.append(self.output_statements("  "))
   }
   tail.append(self.write_out_statements("  ", body_written=true))

@@ -53,6 +53,12 @@ pub enum Body {
 }
 
 #derive(Eq, @debug.Debug)
+pub enum ContinueAt {
+  From(Int64)
+  FileEnd
+}
+
+#derive(Eq, @debug.Debug)
 pub struct Diagnostic {
   severity : Severity
   code : String
@@ -165,6 +171,7 @@ pub struct RequestPlan {
   retry : Retry?
   proxy : Proxy?
   netrc : Netrc?
+  continue_at : ContinueAt?
 }
 pub fn RequestPlan::emit(Self, target? : Target, secrets? : Secrets) -> Emitted raise EmitError
 pub fn RequestPlan::from_json(@json.Json) -> Self raise PlanError

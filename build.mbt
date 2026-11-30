@@ -263,6 +263,7 @@ fn Settings::build(self : Settings) -> RequestPlan? {
   }
   let redirect_protocols = self.allowed_redirects(url)
   let output_file = self.output_file(url)
+  let continue_at = self.build_continue_at(body, output_file)
   let proxy = self.build_proxy(url)
   self.check_output_options(output_file)
   self.check_etag()
@@ -325,6 +326,7 @@ fn Settings::build(self : Settings) -> RequestPlan? {
     stderr_file: self.stderr_file,
     proxy,
     netrc,
+    continue_at,
   })
 }
 

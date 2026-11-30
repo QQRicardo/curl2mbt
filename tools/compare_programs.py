@@ -241,6 +241,25 @@ CASES = [
     ["-w", "[%{redirect_url}]", "U/r/307?to=V/t"],
     ["-w", "[%{redirect_url}]", "U/r/304"],
     ["-w", "[%{redirect_url}]", "U/status/200?etag=x"],
+    # -C
+    ["-C", "3", "-o", "old", "U/bytes"],
+    ["-C", "-", "-o", "old", "U/bytes"],
+    ["-C", "-", "-o", "tag", "U/bytes"],
+    ["-C", "-", "-o", "new", "U/bytes"],
+    ["-C", "-", "-o", "empty", "U/bytes"],
+    ["-C", "4", "U/bytes"],
+    ["-C", "4", "-o", "x", "U/bytes?norange"],
+    ["-C", "10", "-o", "y", "U/bytes?norange"],
+    ["-f", "-C", "-", "-o", "old", "U/bytes"],
+    ["-f", "-C", "3", "-o", "old", "U/status/404"],
+    ["-C", "3", "-o", "old", "U/status/404"],
+    ["-L", "-C", "2", "U/r/302?to=/bytes"],
+    ["--create-dirs", "-C", "3", "-o", "d/e", "U/bytes"],
+    ["-C", "0", "-o", "old", "U/bytes"],
+    (["-C", "3", "-r", "1-2", "U"], ["conflicting-options"]),
+    (["-C", "3", "-d", "x", "U"], ["conflicting-options"]),
+    (["-C", "-", "U"], ["unsupported-option"]),
+    (["-C", "x", "U"], ["unsupported-value"]),
     # .netrc files
     ["--netrc-file", "nrc1", "U"],
     ["--netrc", "U"],
@@ -575,6 +594,17 @@ def answer(data):
         body = b"attempt %d\n" % seen
         if "ra=" in parts.query:
             fields.append("Retry-After: " + parts.query.split("ra=")[1])
+    elif parts.path == "/bytes":
+        # Ten bytes, of which it sends the part that Range asks for, unless
+        # the query has norange.
+        body = b"0123456789"
+        wanted = [l for l in data.split(b"\r\n") if l.lower().startswith(b"range: bytes=")]
+        if wanted and "norange" not in parts.query:
+            start = int(wanted[0].split(b"=", 1)[1].split(b"-")[0])
+            if start >= len(body):
+                status, fields, body = 416, ["Content-Range: bytes */10"], b"not satisfiable\n"
+            else:
+                status, fields, body = 206, ["Content-Range: bytes %d-9/10" % start], body[start:]
     elif parts.path == "/loop":
         status, fields = 302, ["Location: /loop"]
     elif parts.path.startswith("/status/"):

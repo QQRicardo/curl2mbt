@@ -136,6 +136,19 @@ pub struct RequestPlan {
   /// password of each request come from a .netrc file, read when the
   /// request is made.
   netrc : Netrc?
+  /// `-C`: the request asks for the rest of the file from this offset, and
+  /// the body is appended to the output, as curl does.
+  continue_at : ContinueAt?
+}
+
+///|
+/// Where `-C` resumes a download.
+#derive(Eq, Debug)
+pub enum ContinueAt {
+  /// `-C N`, from 1 on.
+  From(Int64)
+  /// `-C -`: the size of the output file when the program runs.
+  FileEnd
 }
 
 ///|

@@ -217,6 +217,11 @@ fn RequestPlan::curl_arguments(
   for path in self.cookie_files {
     option("-b", Argument::text(path))
   }
+  match self.continue_at {
+    Some(From(bytes)) => option("-C", Argument::text(bytes.to_string()))
+    Some(FileEnd) => option("-C", Argument::text("-"))
+    None => ()
+  }
   match self.netrc {
     Some({ file: None, optional: false, .. }) => flag("--netrc")
     Some({ file, optional, .. }) => {

@@ -197,7 +197,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | How it is sent | `-L`, `--proto` and `--proto-redir`, `--location-trusted`, `--post301`, `--post302`, `--post303`, `--max-redirs`, `-k`, `-f`, `--fail-with-body`, `-m`, `--connect-timeout`, `--compressed` |
 | Proxies | `-x` with an http or https proxy, through a tunnel that `CONNECT` makes: for https URLs, and with `-p` for all; `-U`, or the user and password in the proxy URL, which win over `-U` as in curl; `--proxy-basic` |
 | Retries | `--retry`, `--retry-delay`, `--retry-max-time`, `--retry-all-errors`; `--retry-connrefused` only together with `--retry-all-errors` |
-| Where the response goes | `-o`, `-O`, `--remote-name-all`, `--output-dir`, `--create-dirs`, `--no-clobber`, `--remove-on-error`, `--max-filesize`; the first of `-o` and `-O` counts, and a later one is reported; `--no-clobber` and `--remove-on-error` not together with `--retry` |
+| Where the response goes | `-o`, `-O`, `--remote-name-all`, `--output-dir`, `--create-dirs`, `--no-clobber`, `--remove-on-error`, `--max-filesize`; the first of `-o` and `-O` counts, and a later one is reported; `--no-clobber` and `--remove-on-error` not together with `--retry`; `-C` with a number or, with a file, `-` |
 | ETags | `--etag-compare` and `--etag-save` with the name of a file |
 | Time conditions | `-z` with a date, read with the rules of curl, or the name of a file, after `-`, `=` or `+` |
 | What is written after the body | `-w` with `%{http_code}`, `%{response_code}`, `%{content_type}`, `%{size_download}`, `%{num_redirects}`, `%{url_effective}`, `%{method}`, `%{scheme}`, `%{urlnum}`, `%{filename_effective}`, `%{redirect_url}`, `%{time_total}`, `%{time_starttransfer}`, `%{time_redirect}`, `%{speed_download}`, `%header{name}`, `%{stderr}`, `%{stdout}` and `%output{FILE}`, `%%` and the escapes of curl; `--stderr` |
@@ -249,6 +249,17 @@ or to the file that `-o` or `-O` names, which it replaces. With `-f` a status of
 after the body is written. `-i` and `-I` do not put the header lines in the file.
 What `-w` asks for comes after the body; with `-f` it is written before the
 program ends, with a `%{size_download}` of 0, as curl does.
+
+With `-C N`, or `-C -` and the size of the output file when the program
+runs, the program asks for the rest of the file with `Range: bytes=N-`, also
+after redirects, and appends the body, as curl 8.19 does: it makes the file
+before the request, takes a 416 as a file that is complete, also with `-f`,
+appends all of a response whose Content-Range has no number, and fails with
+the message of curl for any other response without the part it asked for,
+unless the response is exactly as long as the part that is there. `-C 0`,
+and `-C -` with a file that is missing or empty, download the whole file.
+curl refuses `-C` with `-r`, `--remove-on-error`, `--no-clobber`, `-d` and
+`-F`; with `-T`, `-I`, `--retry`, `-z` and `--max-filesize` it is rejected.
 
 With `--no-clobber` a file that exists stays, and the body goes to the first of
 `NAME.1` to `NAME.100` that does not exist, as curl does on Linux, where a

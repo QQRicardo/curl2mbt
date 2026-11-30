@@ -133,6 +133,8 @@ priv struct Settings {
   cookie_files : Array[(String, Location)]
   /// `--stderr`.
   mut stderr_file : String?
+  /// `-C`.
+  mut continue_at : (ContinueAt, Location)?
   /// `--netrc`, `--netrc-optional` and `--netrc-file`.
   mut netrc : Location?
   mut netrc_optional : Location?
@@ -463,6 +465,7 @@ fn Settings::new(report : Report, windows~ : Bool) -> Settings {
     header_files: [],
     cookie_files: [],
     stderr_file: None,
+    continue_at: None,
     netrc: None,
     netrc_optional: None,
     netrc_file: None,
@@ -651,6 +654,7 @@ fn Settings::apply(self : Settings, option : Occurrence) -> Unit {
     "write-out" => self.apply_write_out(option)
     "stderr" => self.apply_stderr(option)
     "netrc" | "netrc-optional" | "netrc-file" => self.apply_netrc(option)
+    "continue-at" => self.apply_continue_at(option)
     "proto" | "proto-redir" | "proto-default" => self.apply_protocols(option)
     "max-time" => self.apply_max_time(option)
     "connect-timeout" => self.apply_connect_timeout(option)

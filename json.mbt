@@ -174,6 +174,11 @@ pub fn RequestPlan::to_json(self : RequestPlan) -> Json {
   if self.stderr_file is Some(path) {
     out["stderr_file"] = Json::string(path)
   }
+  match self.continue_at {
+    Some(From(bytes)) => out["continue_at"] = Json::number(bytes.to_double())
+    Some(FileEnd) => out["continue_at"] = Json::string("-")
+    None => ()
+  }
   if self.netrc is Some(netrc) {
     let fields : Map[String, Json] = Map([])
     if netrc.file is Some(path) {
@@ -421,7 +426,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     "output_file", "create_dirs", "max_time_ms", "retry", "write_out", "proxy", "no_clobber",
     "remove_on_error", "max_filesize", "connect_timeout_ms", "request_target", "etag_compare",
     "etag_save", "time_condition", "header_files", "cookie_files", "stderr_file",
-    "redirect_protocols", "auto_referer", "netrc",
+    "redirect_protocols", "auto_referer", "netrc", "continue_at",
   ])
   if plan.integer("version", min=1) != Some(plan_version) {
     bad_plan("version", "must be \{plan_version}")
@@ -616,6 +621,32 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
         bad_plan("netrc", "does not go with location_trusted or header_files")
       }
       Some(netrc)
+    }
+  }
+  let continue_at = match plan.fields.get("continue_at") {
+    None => None
+    Some(String("-")) => Some(FileEnd)
+    Some(Number(n, ..)) if n >= 1 && n <= 9.0e15 && n == n.floor() =>
+      Some(From(n.to_int64()))
+    Some(_) => bad_plan("continue_at", "must be a number from 1 on, or \"-\"")
+  }
+  if continue_at is Some(continue_at) {
+    if plan.fields.contains("body") ||
+      plan.fields.contains("retry") ||
+      plan.fields.contains("time_condition") ||
+      plan.fields.contains("max_filesize") ||
+      plan.flag("no_clobber") ||
+      plan.flag("remove_on_error") {
+      bad_plan(
+        "continue_at", "does not go with body, retry, time_condition, max_filesize, no_clobber or remove_on_error",
+      )
+    }
+    if continue_at is FileEnd && !plan.fields.contains("output_file") {
+      bad_plan("continue_at", "\"-\" needs output_file")
+    }
+    if http_method != "GET" ||
+      headers.iter().any(header => same_name(header.name, "Range")) {
+      bad_plan("continue_at", "needs GET and no Range")
     }
   }
   let stderr_file = match plan.fields.get("stderr_file") {
@@ -841,6 +872,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     redirect_protocols,
     auto_referer,
     netrc,
+    continue_at,
     time_condition,
     retry,
     write_out,
