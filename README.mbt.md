@@ -62,6 +62,19 @@ async fn main {
 }
 ```
 
+## Installation
+
+The library is on [mooncakes](https://mooncakes.io/docs/QQRicardo/curl2mbt):
+
+```text
+$ moon add QQRicardo/curl2mbt
+```
+
+It has no dependency. The programs it writes need moonbitlang/async 0.22
+(`moon add moonbitlang/async`) and run on native and wasm. The command line
+tool is the module in `cmd/`, which `moon run cmd/main` runs in a checkout of
+this repository.
+
 ## The command line tool
 
 Put `curl2mbt` before the command, or give it the text:
