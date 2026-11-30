@@ -142,7 +142,7 @@ let sink_code : String =
   #|///|
   #|/// Opens the file of %output{} or --stderr, or keeps writing to `previous`
   #|/// if it cannot be opened, as curl does.
-  #|async fn open_sink(path : String, append~ : Bool, previous : Sink, owned~ : Bool) -> Sink {
+  #|pub async fn open_sink(path : String, append~ : Bool, previous : Sink, owned~ : Bool) -> Sink {
   #|  let file = @fs.open(
   #|    path,
   #|    mode=WriteOnly,
@@ -156,7 +156,7 @@ let sink_code : String =
   #|}
   #|
   #|///|
-  #|async fn Sink::write(self : Sink, text : String) -> Unit {
+  #|pub async fn Sink::write(self : Sink, text : String) -> Unit {
   #|  match self {
   #|    Stdout => @stdio.stdout.write(text)
   #|    Stderr => @stdio.stderr.write(text)
@@ -165,7 +165,7 @@ let sink_code : String =
   #|}
   #|
   #|///|
-  #|fn Sink::close(self : Sink) -> Unit {
+  #|pub fn Sink::close(self : Sink) -> Unit {
   #|  if self is File(file, owned=true) {
   #|    file.close()
   #|  }
