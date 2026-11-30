@@ -90,6 +90,14 @@ pub(all) enum Location {
   Argument(Int32)
 }
 
+#derive(Eq, @debug.Debug)
+pub struct Netrc {
+  file : String?
+  optional : Bool
+  user : String?
+  password : String?
+}
+
 pub struct Parsed {
   plan : RequestPlan
   diagnostics : Array[Diagnostic]
@@ -156,6 +164,7 @@ pub struct RequestPlan {
   time_condition : TimeCondition?
   retry : Retry?
   proxy : Proxy?
+  netrc : Netrc?
 }
 pub fn RequestPlan::emit(Self, target? : Target, secrets? : Secrets) -> Emitted raise EmitError
 pub fn RequestPlan::from_json(@json.Json) -> Self raise PlanError

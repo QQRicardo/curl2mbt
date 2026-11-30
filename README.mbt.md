@@ -193,7 +193,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Body | `-d`, `--data-ascii`, `--data-binary`, `--data-raw`, `--data-urlencode`, `--json`, any number of them, also from files with `@` and from the standard input with `@-` |
 | Uploads | `-T` with a file, which becomes the last part of a URL that ends with `/`; with `--path-as-is`, `-T` and `--url-query` are rejected, because curl then normalizes the path anyway |
 | Forms | `-F` with text, files (`@`, `<`), `;type=` and `;filename=`; `--form-string` |
-| Authentication | Basic (`-u`), bearer tokens (`--oauth2-bearer`) |
+| Authentication | Basic (`-u`), bearer tokens (`--oauth2-bearer`); `--netrc`, `--netrc-file` and `--netrc-optional` |
 | How it is sent | `-L`, `--proto` and `--proto-redir`, `--location-trusted`, `--post301`, `--post302`, `--post303`, `--max-redirs`, `-k`, `-f`, `--fail-with-body`, `-m`, `--connect-timeout`, `--compressed` |
 | Proxies | `-x` with an http or https proxy, through a tunnel that `CONNECT` makes: for https URLs, and with `-p` for all; `-U`, or the user and password in the proxy URL, which win over `-U` as in curl; `--proxy-basic` |
 | Retries | `--retry`, `--retry-delay`, `--retry-max-time`, `--retry-all-errors`; `--retry-connrefused` only together with `--retry-all-errors` |
@@ -313,6 +313,25 @@ first. A file that cannot be read has no cookies, as in curl. Lines of
 curl sends end the program with an error, and so does a control character in
 a cookie that is sent. A header line for Cookie beside a file of cookies is
 rejected, because curl would send two Cookie fields.
+With `--netrc`, `--netrc-file` or `--netrc-optional`, the program reads the
+.netrc file before each request, as curl 8.19 reads it, and sends the login
+and password of the entry for the host of the request, or of `default`, as
+Basic authentication. A user in the URL is the login to look for, sent with
+an empty password, or that of the URL, if the file has none for it; with
+`--netrc-optional` a URL with a password keeps curl from looking at all. A
+missing file ends the program with an error, unless `--netrc-optional` names
+none, and so does a broken one without `--netrc-optional`. `--netrc` reads
+the file that the environment variable NETRC names, or else `.netrc` in HOME,
+or in USERPROFILE without HOME, and `_netrc` there if `.netrc` is missing
+and the environment variable OS is `Windows_NT`; curl on Linux takes the home
+directory from the system if HOME is not set. After a redirect the program
+looks for the new host, as curl does. `-u`, a header line for Authorization
+and `--oauth2-bearer` leave the file out, as in curl; `-L` with a user in the
+URL, `--location-trusted` and `-H @FILE` are rejected with a .netrc file.
+curl 8.22 reads .netrc files with a new parser, which differs from that of
+curl 8.19 in some cases: for a user of the URL, 8.19 takes the password of a
+later entry for the host with another login, and 8.19 on x86 ends a token at
+a byte from 0x80 on, which makes a login that is not ASCII a syntax error.
 Files that the command names are read when the program runs, relative to where
 it runs, and held in memory. So is the standard input of `@-`, all of it,
 before the request; as with a proxy, such programs are for native and wasm,

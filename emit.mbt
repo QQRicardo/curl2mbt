@@ -48,6 +48,9 @@ priv struct Emitter {
   imports : Map[String, Unit]
   /// The functions of `helper_code` in use.
   helpers : Map[String, Unit]
+  /// The password of the URL that goes with a .netrc file, which may come
+  /// from the environment.
+  mut netrc_password : Value?
 }
 
 ///|
@@ -736,6 +739,7 @@ fn Emitter::request_statements(
     let optional = self.etag_header("  ") +
       self.file_time_header("  ") +
       self.cookie_file_statements("  ") +
+      self.netrc_statements("  ", self.netrc_host()) +
       self.header_file_statements("  ", headers, "false")
     if !optional.is_empty() {
       push_map(out, "  ", "let headers : @http.Headers = ", entries)
@@ -831,6 +835,7 @@ fn Emitter::request_statements(
     }
     out.push("    }")
   }
+  out.append(self.netrc_statements("    ", "origin_host(origin)"))
   if has_body {
     out.push("    if with_body {")
     for entry in headers {
@@ -941,6 +946,16 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
   let mut headers = self.checked_headers()
   let mut auth = plan.auth
   let mut proxy_user = plan.proxy.bind(proxy => proxy.user)
+  self.netrc_password = plan.netrc
+    .bind(netrc => netrc.password)
+    .map(password => {
+      let value = Value::literal(password)
+      if secrets is FromEnv {
+        self.lift(value, "NETRC_URL_PASSWORD", "the password of the URL")
+      } else {
+        value
+      }
+    })
   if secrets is FromEnv {
     proxy_user = proxy_user.map(value => {
       self.lift(
@@ -1125,6 +1140,16 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
       cookie_file_code.split("\n").map(line => line.to_owned()).collect(),
     )
   }
+  if plan.netrc is Some(_) {
+    self.import_package("moonbitlang/async/fs")
+    self.import_package("moonbitlang/core/env")
+    lines.append(netrc_code.split("\n").map(line => line.to_owned()).collect())
+    if plan.follow_redirects {
+      lines.append(
+        origin_host_code.split("\n").map(line => line.to_owned()).collect(),
+      )
+    }
+  }
   if !plan.header_files.is_empty() {
     self.import_package("moonbitlang/async/fs")
     lines.append(
@@ -1266,6 +1291,7 @@ pub fn RequestPlan::emit(
     environment: Map([]),
     imports: Map([]),
     helpers: Map([]),
+    netrc_password: None,
   }
   match target {
     Async => emitter.emit(secrets)

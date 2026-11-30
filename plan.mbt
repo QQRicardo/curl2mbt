@@ -132,6 +132,28 @@ pub struct RequestPlan {
   /// `-x`: the proxy that the request goes through, in a tunnel that
   /// `CONNECT` makes, as with `-p`.
   proxy : Proxy?
+  /// `--netrc`, `--netrc-file` and `--netrc-optional`: the user and
+  /// password of each request come from a .netrc file, read when the
+  /// request is made.
+  netrc : Netrc?
+}
+
+///|
+/// Where the user and password come from with a .netrc file, which the
+/// program reads for the host of each request, as curl does.
+#derive(Eq, Debug)
+pub struct Netrc {
+  /// `--netrc-file`. `None` is the file of curl: that of the environment
+  /// variable NETRC, or else .netrc in the home directory.
+  file : String?
+  /// `--netrc-optional`: a missing or broken file is no error.
+  optional : Bool
+  /// The user name of the URL: only an entry with this login gives a
+  /// password, and without one the user goes with an empty password.
+  user : String?
+  /// The password of the URL, sent if the file gives none. Only without
+  /// `optional`, where curl still looks in the file.
+  password : String?
 }
 
 ///|

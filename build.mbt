@@ -249,7 +249,9 @@ fn Settings::build(self : Settings) -> RequestPlan? {
       location=self.urls[0].1,
     )
   }
-  let auth = self.build_auth(parsed)
+  let netrc = self.build_netrc(parsed)
+  // The program puts the user of the URL together with the file.
+  let auth = if netrc is Some(_) { None } else { self.build_auth(parsed) }
   let url = self.complete_url(parsed.url)
   if self.request_target is Some((target, location)) && target != url.target() {
     self.report.add(
@@ -322,6 +324,7 @@ fn Settings::build(self : Settings) -> RequestPlan? {
     write_out: self.write_out,
     stderr_file: self.stderr_file,
     proxy,
+    netrc,
   })
 }
 

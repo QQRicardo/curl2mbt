@@ -174,6 +174,22 @@ pub fn RequestPlan::to_json(self : RequestPlan) -> Json {
   if self.stderr_file is Some(path) {
     out["stderr_file"] = Json::string(path)
   }
+  if self.netrc is Some(netrc) {
+    let fields : Map[String, Json] = Map([])
+    if netrc.file is Some(path) {
+      fields["file"] = Json::string(path)
+    }
+    if netrc.optional {
+      fields["optional"] = Json::boolean(true)
+    }
+    if netrc.user is Some(user) {
+      fields["user"] = Json::string(user)
+    }
+    if netrc.password is Some(password) {
+      fields["password"] = Json::string(password)
+    }
+    out["netrc"] = Json::object(fields)
+  }
   if !self.cookie_files.is_empty() {
     out["cookie_files"] = Json::array(
       self.cookie_files.map(path => Json::string(path)),
@@ -405,7 +421,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     "output_file", "create_dirs", "max_time_ms", "retry", "write_out", "proxy", "no_clobber",
     "remove_on_error", "max_filesize", "connect_timeout_ms", "request_target", "etag_compare",
     "etag_save", "time_condition", "header_files", "cookie_files", "stderr_file",
-    "redirect_protocols", "auto_referer",
+    "redirect_protocols", "auto_referer", "netrc",
   ])
   if plan.integer("version", min=1) != Some(plan_version) {
     bad_plan("version", "must be \{plan_version}")
@@ -558,6 +574,49 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     }
     Some(_) =>
       bad_plan("redirect_protocols", "must be an array, with follow_redirects")
+  }
+  let netrc = match plan.fields.get("netrc") {
+    None => None
+    Some(json) => {
+      let fields = Fields::new("netrc", json, [
+        "file", "optional", "user", "password",
+      ])
+      let text = (name : String) => {
+        match fields.fields.get(name) {
+          None => None
+          Some(String(text)) if text.iter().all(c => c >= ' ') =>
+            Some(well_formed("netrc." + name, text))
+          Some(_) =>
+            bad_plan("netrc." + name, "must be text without control characters")
+        }
+      }
+      let file = match fields.fields.get("file") {
+        None => None
+        Some(String(path)) if path != "" && !path.contains("\u0000") =>
+          Some(well_formed("netrc.file", path))
+        Some(_) => bad_plan("netrc.file", "is not the name of a file")
+      }
+      let netrc = Netrc::{
+        file,
+        optional: fields.flag("optional"),
+        user: text("user"),
+        password: text("password"),
+      }
+      if netrc.password is Some(_) && (netrc.user is None || netrc.optional) {
+        bad_plan("netrc.password", "needs user, without optional")
+      }
+      if netrc.user is Some(_) && plan.flag("follow_redirects") {
+        bad_plan("netrc.user", "does not go with follow_redirects")
+      }
+      if plan.fields.contains("auth") ||
+        headers.iter().any(header => same_name(header.name, "Authorization")) {
+        bad_plan("netrc", "contradicts auth or the headers")
+      }
+      if plan.flag("location_trusted") || plan.fields.contains("header_files") {
+        bad_plan("netrc", "does not go with location_trusted or header_files")
+      }
+      Some(netrc)
+    }
   }
   let stderr_file = match plan.fields.get("stderr_file") {
     None => None
@@ -781,6 +840,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     stderr_file,
     redirect_protocols,
     auto_referer,
+    netrc,
     time_condition,
     retry,
     write_out,

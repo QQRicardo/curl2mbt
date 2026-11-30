@@ -34,6 +34,8 @@ SECRETS = {
     "TOKEN": "t0k en", "A": "x=y", "BEARER_TOKEN": "sec ret", "BASIC_AUTH": "u:p\u00e9",
     "COOKIE": "c=1; d=2", "X_API_KEY": "k\u00e9y", "BASIC_CREDENTIALS": "dTpw",
     "AUTHORIZATION_VALUE": "v", "BEARER_TOKEN_2": "other", "PROXY_AUTH": "uA:p:",
+    # The file of --netrc.
+    "NETRC": "netrc", "NETRC_URL_PASSWORD": "pw",
 }
 
 # Each case is a command line, or a text for a POSIX shell; with the codes of
@@ -239,6 +241,24 @@ CASES = [
     ["-w", "[%{redirect_url}]", "U/r/307?to=V/t"],
     ["-w", "[%{redirect_url}]", "U/r/304"],
     ["-w", "[%{redirect_url}]", "U/status/200?etag=x"],
+    # .netrc files
+    ["--netrc-file", "nrc1", "U"],
+    ["--netrc", "U"],
+    ["--netrc-optional", "U"],
+    ["--netrc-file", "nrc2", "U"],
+    ["--netrc-file", "nrc3", "http://u@HOSTV/x"],
+    ["--netrc-file", "nrc3", "http://u:pw@HOSTV/x"],
+    ["--netrc-optional", "--netrc-file", "nrc3", "http://u@HOSTV/x"],
+    ["--netrc-optional", "--netrc-file", "nrc1", "http://u:p%C3%A9@HOSTV/x"],
+    ["--netrc-optional", "--netrc-file", "nrc4", "U"],
+    ["--netrc-file", "nrc4", "U"],
+    ["--netrc-file", "nrc5", "U"],
+    ["--netrc-file", "nrc6", "U"],
+    ["--netrc-optional", "--netrc-file", "missing", "U"],
+    ["-L", "--netrc-file", "nrc1", "U/r/302?to=//HOSTV/x"],
+    ["-u", "u:p\u00e9", "--netrc-file", "nrc1", "U"],
+    (["-L", "--netrc", "http://u@HOSTV/x"], ["unsupported-option"]),
+    (["--location-trusted", "--netrc", "U"], ["unsupported-option"]),
     # Times differ from run to run: the comparison takes what is in <> as
     # a number of that form, and [] as it is.
     ["-w", "<%{time_total}><%{time_starttransfer}><%{speed_download}>[%{time_redirect}]", "U"],
@@ -722,6 +742,15 @@ def main():
                 b"127.0.0.1\tFALSE\t/\tFALSE\tsoon\tbad\t12\n"
                 b"\n"
                 b"127.0.0.1\tT\trelative\tTRUE\t0\tr\t\xc3\xa9 sp"),
+        ("netrc", b"machine 127.0.0.1 login fromenv password p\n"),
+        ("nrc1", b"# comment\nmacdef init\n  machine 127.0.0.1 login no password no\n\n"
+                 b"machine other.example login o password po\nMACHINE 127.0.0.1\n"
+                 b"  login a password \"p w\\\"x\\\\y\"\ndefault login d password pd\n"),
+        ("nrc2", b"default login d password pd\n"),
+        ("nrc3", b"machine 127.0.0.1 login a password pa\r\nmachine 127.0.0.1 login u password pu\r\n"),
+        ("nrc4", b"machine 127.0.0.1 login a password \"unclosed\n"),
+        ("nrc5", b"machine 127.0.0.1 login onlyme\n"),
+        ("nrc6", b"  # indented comment\nmachine 127.0.0.1 password secret"),
         ("jar2", b"127.0.0.1\tFALSE\t/\tFALSE\t0\ta\tfrom jar2\nlocalhost\tFALSE\t/\tTRUE\t0\tlh\t1\n"),
     ):
         with open(os.path.join(files, name), "wb") as file:

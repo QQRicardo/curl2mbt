@@ -217,6 +217,18 @@ fn RequestPlan::curl_arguments(
   for path in self.cookie_files {
     option("-b", Argument::text(path))
   }
+  match self.netrc {
+    Some({ file: None, optional: false, .. }) => flag("--netrc")
+    Some({ file, optional, .. }) => {
+      if optional {
+        flag("--netrc-optional")
+      }
+      if file is Some(path) {
+        option("--netrc-file", Argument::text(path))
+      }
+    }
+    None => ()
+  }
   for path in self.header_files {
     option("-H", Argument::text("@" + path))
   }
@@ -324,7 +336,22 @@ fn RequestPlan::curl_arguments(
   if has_dot_segment(self.url.path) {
     flag("--path-as-is")
   }
-  out.push(Argument::text(self.url.to_string()))
+  // The user of a .netrc file goes in the URL, since -u would replace
+  // the file.
+  let url = self.url.to_string()
+  let url = match self.netrc {
+    Some({ user: Some(user), password, .. }) => {
+      let encode = (text : String) => url_encode(@utf8.encode(text), plus=false)
+      let password = match password {
+        Some(password) => ":" + encode(password)
+        None => ""
+      }
+      let at = url.find("://").unwrap() + 3
+      url[:at].to_owned() + encode(user) + password + "@" + url[at:].to_owned()
+    }
+    _ => url
+  }
+  out.push(Argument::text(url))
   out
 }
 
