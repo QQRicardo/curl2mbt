@@ -78,6 +78,12 @@ CASES = [
     ["-H", "Authorization: Bearer sec ret", "-H", "X-Api-Key: k\u00e9y", "U"],
     ["-H", "Authorization: Basic dTpw", "U"],
     ["-H", "@hdr", "-d", "x", "U"],
+    ["-b", "jar", "U/p/q/r"],
+    ["-b", "jar", "U/"],
+    ["-b", "jar", "-b", "c=1; d=2", "U/px?a=b"],
+    ["-b", "nofile", "U"],
+    ["-b", "jar", "-b", "jar2", "U/p"],
+    ["-b", "jar2", "-H", "@hdr", "S/p"],
     ["-H", "@hdr", "-H", "@hdr2", "-A", "agent", "U"],
     ["-H", "@hdr2", "-L", "U/r/302?to=//HOSTV/x"],
     ["-H", "@hdr2", "--location-trusted", "U/r/302?to=//HOSTV/x"],
@@ -664,6 +670,24 @@ def main():
         ("hdr", b"X-File: one \xc3\xa9  \n# comment\n\n \t\nAccept: text/x\nX-Empty;\n"
                 b"Content-Type:\nno colon\nExpect:"),
         ("hdr2", b"Authorization: Bearer t\nCookie: c=1\n  # indented comment\nContent-Type: text/y\n"),
+        ("jar", b"# Netscape HTTP Cookie File\n"
+                b"127.0.0.1\tFALSE\t/\tFALSE\t0\ta\t1\n"
+                b"127.0.0.1\tFALSE\t/p\tFALSE\t0\tlonger\t2\n"
+                b"127.0.0.1\tFALSE\t/p/q/\tFALSE\t0\tb\t3\n"
+                b"#HttpOnly_127.0.0.1\tFALSE\t/\tTRUE\t0\th\t4\n"
+                b"127.0.0.1\tFALSE\t/\tFALSE\t1\texpired\t5\n"
+                b"127.0.0.1\tfalse\t/\tFALSE\t0\tnovalue\n"
+                b"127.0.0.1\tFALSE\tFALSE\t0\tnopath\t6\n"
+                b"other.example\tTRUE\t/\tFALSE\t0\tother\t7\n"
+                b".127.0.0.1\tTRUE\t/\tFALSE\t0\tdot\t8\n"
+                b"127.0.0.1\tFALSE\t/\tFALSE\t0\ta\t9\n"
+                b"127.0.0.1\tFALSE\t\"/p\"\tFALSE\t99999999999\tfar\t10\r\n"
+                b"127.0.0.1\tFALSE\t/\tFALSE\t0\t__Secure-x\t11\n"
+                b"127.0.0.1\tFALSE\t/\tFALSE\t0\ttoo\tmany\tfields\n"
+                b"127.0.0.1\tFALSE\t/\tFALSE\tsoon\tbad\t12\n"
+                b"\n"
+                b"127.0.0.1\tT\trelative\tTRUE\t0\tr\t\xc3\xa9 sp"),
+        ("jar2", b"127.0.0.1\tFALSE\t/\tFALSE\t0\ta\tfrom jar2\nlocalhost\tFALSE\t/\tTRUE\t0\tlh\t1\n"),
     ):
         with open(os.path.join(files, name), "wb") as file:
             file.write(data)

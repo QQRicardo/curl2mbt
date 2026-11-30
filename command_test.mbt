@@ -141,13 +141,10 @@ test "variables" {
     findings("curl http://h/ --json \"$A\""),
     content="variable-may-name-file@22-26",
   )
-  inspect(
-    findings("curl http://h/ -b \"$A=b\""),
-    content="variable-may-name-file@18-24",
-  )
+  inspect(findings("curl http://h/ -b \"$A=b\""), content="")
   inspect(
     findings("curl http://h/ -b \"$A\""),
-    content="file-not-supported@18-22",
+    content="variable-may-name-file@18-22",
   )
   inspect(
     findings("curl http://h/ --data-urlencode \"a=$A\""),

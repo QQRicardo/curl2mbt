@@ -129,6 +129,8 @@ priv struct Settings {
   mut stdin_reader : Location?
   /// The files of `-H @FILE`, in order.
   header_files : Array[String]
+  /// The files of `-b FILE`, in order.
+  cookie_files : Array[(String, Location)]
 }
 
 ///|
@@ -446,6 +448,7 @@ fn Settings::new(report : Report, windows~ : Bool) -> Settings {
     variables: Map([]),
     stdin_reader: None,
     header_files: [],
+    cookie_files: [],
   }
 }
 
@@ -848,24 +851,9 @@ fn Settings::add_header_line(
 
 ///|
 fn Settings::apply_cookie(self : Settings, option : Occurrence) -> Unit {
-  let has_equals = option.value.any_byte(b => b == b'=')
-  if option.value.prefix() is [b'@', ..] ||
-    (!has_equals && !option.value.is_empty()) {
-    self.fail_at(
-      option,
-      "file-not-supported",
-      "curl reads cookies from a file here, which is not supported",
-      help="write the cookies as \"name=value; other=value\"",
-    )
-    return
-  }
-  if option.value.pieces() is [Env(_), ..] {
-    self.fail_at(
-      option,
-      "variable-may-name-file",
-      "curl reads a file if the variable starts with @",
-      help="use -H \"Cookie: ...\"",
-    )
+  // curl reads a file unless the value has a =.
+  if !option.value.any_byte(b => b == b'=') {
+    self.apply_cookie_file(option)
     return
   }
   self.cookie_engine = true

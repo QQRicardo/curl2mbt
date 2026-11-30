@@ -78,6 +78,9 @@ fn Emitter::fixed_fields(
   if plan.compressed {
     add("Accept-Encoding")
   }
+  if !plan.cookie_files.is_empty() {
+    add("Cookie")
+  }
   out
 }
 

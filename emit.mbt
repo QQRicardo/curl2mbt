@@ -735,6 +735,7 @@ fn Emitter::request_statements(
     let target = quoted(plan.request_target.unwrap_or(plan.url.target()))
     let optional = self.etag_header("  ") +
       self.file_time_header("  ") +
+      self.cookie_file_statements("  ") +
       self.header_file_statements("  ", headers, "false")
     if !optional.is_empty() {
       push_map(out, "  ", "let headers : @http.Headers = ", entries)
@@ -1080,6 +1081,14 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
   if plan.etag_compare is Some(_) {
     lines.append(
       etag_compare_code.split("\n").map(line => line.to_owned()).collect(),
+    )
+  }
+  if !plan.cookie_files.is_empty() {
+    self.import_package("moonbitlang/async/fs")
+    self.import_package("moonbitlang/core/env")
+    self.import_package("moonbitlang/core/encoding/utf8")
+    lines.append(
+      cookie_file_code.split("\n").map(line => line.to_owned()).collect(),
     )
   }
   if !plan.header_files.is_empty() {

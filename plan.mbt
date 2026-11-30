@@ -103,6 +103,10 @@ pub struct RequestPlan {
   /// If-None-Match when the request is made, after the other fields; `""`
   /// if there is no such file or it is empty.
   etag_compare : String?
+  /// `-b FILE`: files of cookies in the format of Netscape, read when the
+  /// request is made. The cookies of them that curl would send go before
+  /// those of `-b NAME=VALUE`.
+  cookie_files : Array[String]
   /// `-H @FILE`: files of header lines, read when the request is made. Their
   /// fields replace or remove those that curl adds on its own, and must not
   /// be among those that the command sets.

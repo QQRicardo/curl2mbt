@@ -263,6 +263,7 @@ fn Settings::build(self : Settings) -> RequestPlan? {
   self.check_output_options(output_file)
   self.check_etag()
   self.check_time_cond()
+  self.check_cookie_files()
   if self.stdin_reader is Some(location) && self.retry_count is Some(_) {
     self.report.error(
       "conflicting-options",
@@ -306,6 +307,7 @@ fn Settings::build(self : Settings) -> RequestPlan? {
     etag_compare: self.etag_compare.map(entry => entry.0),
     etag_save: self.etag_save.map(entry => entry.0),
     header_files: self.header_files,
+    cookie_files: self.cookie_files.map(entry => entry.0),
     time_condition: self.time_cond.map(entry => entry.0),
     retry: self.build_retry(),
     write_out: self.write_out,

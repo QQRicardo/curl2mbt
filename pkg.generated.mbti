@@ -147,6 +147,7 @@ pub struct RequestPlan {
   connect_timeout_ms : Int32?
   request_target : String?
   etag_compare : String?
+  cookie_files : Array[String]
   header_files : Array[String]
   etag_save : String?
   time_condition : TimeCondition?

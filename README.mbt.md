@@ -189,7 +189,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Config files | what `-K` reads: an option on each line, with or without dashes, its value after blanks, `=` or `:`, in quotes with `\t`, `\n`, `\r` and `\v`, or without; comments; CR LF; values are literal |
 | Method | `-X`, `-I`, `-G` |
 | URL | http and https; `--url`, `--url-query`, `-g`, `--path-as-is`, user information; `--request-target` with visible ASCII characters, which the request line has instead of the path and query, also after redirects, as in curl |
-| Header fields | `-H` with all its forms, also `-H @FILE` with a file of header lines, `-A`, `-e`, `-b` with cookies, `-r` |
+| Header fields | `-H` with all its forms, also `-H @FILE` with a file of header lines, `-A`, `-e`, `-b` with cookies or a file of cookies, `-r` |
 | Body | `-d`, `--data-ascii`, `--data-binary`, `--data-raw`, `--data-urlencode`, `--json`, any number of them, also from files with `@` and from the standard input with `@-` |
 | Uploads | `-T` with a file, which becomes the last part of a URL that ends with `/`; with `--path-as-is`, `-T` and `--url-query` are rejected, because curl then normalizes the path anyway |
 | Forms | `-F` with text, files (`@`, `<`), `;type=` and `;filename=`; `--form-string` |
@@ -205,7 +205,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Reported as without effect on the request | options about headers in the output, progress and connection reuse |
 
 Everything else is rejected: the other options of curl 8.19.0, `-K` inside a
-command, the standard input other than for data, reading it twice or with `--retry`, which sends the body again, header fields from the standard input, cookies from files, forms inside
+command, the standard input other than for data, reading it twice or with `--retry`, which sends the body again, header fields and cookies from the standard input, forms inside
 forms, several URLs, variables in URLs and file names, pipelines, redirections
 and substitutions, other protocols, header lines that change how the message is
 framed, and URLs that clients read differently.
@@ -303,6 +303,16 @@ in the files, a line that starts with a blank or has a control character,
 such as the CR of a CR LF, which curl on Linux would send, and the fields
 Host, Connection, Content-Length, Transfer-Encoding, Upgrade, TE, Expect with
 a value and `User-Agent:` end the program with an error.
+With `-b FILE`, a value without `=`, the program reads the file of cookies
+in the format of Netscape when it runs and sends the cookies that curl 8.19
+would send, before those of `-b NAME=VALUE`: those whose domain, path and
+`secure` match the URL and that have not expired, in the order of curl, by
+the length of the path, of the domain and of the name, and then the newer
+first. A file that cannot be read has no cookies, as in curl. Lines of
+`Set-Cookie:` in the file, more than 150 cookies or a Cookie field longer than
+curl sends end the program with an error, and so does a control character in
+a cookie that is sent. A header line for Cookie beside a file of cookies is
+rejected, because curl would send two Cookie fields.
 Files that the command names are read when the program runs, relative to where
 it runs, and held in memory. So is the standard input of `@-`, all of it,
 before the request; as with a proxy, such programs are for native and wasm,
