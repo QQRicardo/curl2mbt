@@ -188,13 +188,13 @@ dependency and works on every backend; the programs run on native and wasm.
 | Windows cmd | the prompt, not batch files: carets, quotes, continued lines, and `"%NAME%"` as a reference to an environment variable |
 | Config files | what `-K` reads: an option on each line, with or without dashes, its value after blanks, `=` or `:`, in quotes with `\t`, `\n`, `\r` and `\v`, or without; comments; CR LF; values are literal |
 | Method | `-X`, `-I`, `-G` |
-| URL | http and https; `--url`, `--url-query`, `-g`, `--path-as-is`, user information; `--request-target` with visible ASCII characters, which the request line has instead of the path and query, also after redirects, as in curl |
+| URL | http and https; `--url`, `--url-query`, `-g`, `--path-as-is`, user information; `--proto-default` with http or https; `--request-target` with visible ASCII characters, which the request line has instead of the path and query, also after redirects, as in curl |
 | Header fields | `-H` with all its forms, also `-H @FILE` with a file of header lines, `-A`, `-e`, `-b` with cookies or a file of cookies, `-r` |
 | Body | `-d`, `--data-ascii`, `--data-binary`, `--data-raw`, `--data-urlencode`, `--json`, any number of them, also from files with `@` and from the standard input with `@-` |
 | Uploads | `-T` with a file, which becomes the last part of a URL that ends with `/`; with `--path-as-is`, `-T` and `--url-query` are rejected, because curl then normalizes the path anyway |
 | Forms | `-F` with text, files (`@`, `<`), `;type=` and `;filename=`; `--form-string` |
 | Authentication | Basic (`-u`), bearer tokens (`--oauth2-bearer`) |
-| How it is sent | `-L`, `--location-trusted`, `--post301`, `--post302`, `--post303`, `--max-redirs`, `-k`, `-f`, `--fail-with-body`, `-m`, `--connect-timeout`, `--compressed` |
+| How it is sent | `-L`, `--proto` and `--proto-redir`, `--location-trusted`, `--post301`, `--post302`, `--post303`, `--max-redirs`, `-k`, `-f`, `--fail-with-body`, `-m`, `--connect-timeout`, `--compressed` |
 | Proxies | `-x` with an http or https proxy, through a tunnel that `CONNECT` makes: for https URLs, and with `-p` for all; `-U`, or the user and password in the proxy URL, which win over `-U` as in curl; `--proxy-basic` |
 | Retries | `--retry`, `--retry-delay`, `--retry-max-time`, `--retry-all-errors`; `--retry-connrefused` only together with `--retry-all-errors` |
 | Where the response goes | `-o`, `-O`, `--remote-name-all`, `--output-dir`, `--create-dirs`, `--no-clobber`, `--remove-on-error`, `--max-filesize`; the first of `-o` and `-O` counts, and a later one is reported; `--no-clobber` and `--remove-on-error` not together with `--retry` |
@@ -328,6 +328,11 @@ another host, unless `--location-trusted` sends them to every host. After a 301,
 `--post302` or `--post303` keeps it, as in curl; an upload is sent again after
 a 301 or 302. A redirect it cannot resolve with certainty ends the program with
 an error.
+`--proto` and `--proto-redir` are read as curl 8.19 reads them; a program
+ends with an error at a redirect to http or https that they do not allow,
+as curl does, and a command whose URL `--proto` does not allow is rejected,
+since curl makes no request. `--proto-default` takes the place of the
+scheme that curl guesses for a URL without one.
 
 Plans that moonbitlang/async 0.22 cannot send as they are get no program:
 methods other than GET, HEAD, POST, PUT, DELETE, OPTIONS, TRACE and PATCH,

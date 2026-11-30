@@ -76,6 +76,7 @@ fn parse_url(
   text : String,
   globbing~ : Bool,
   path_as_is~ : Bool,
+  default_scheme? : String,
 ) -> ParsedUrl raise UrlError {
   if text == "" {
     bad_url("the URL is empty")
@@ -100,7 +101,7 @@ fn parse_url(
       )
     }
   }
-  let (scheme, rest, guessed_scheme) = split_scheme(text)
+  let (scheme, rest, guessed_scheme) = split_scheme(text, default_scheme~)
   let authority_end = rest
     .find_by(c => c is ('/' | '?' | '#'))
     .unwrap_or(rest.length())
@@ -177,7 +178,10 @@ fn is_digit(char : Char) -> Bool {
 
 ///|
 /// The scheme, what follows it, and whether the scheme is a guess.
-fn split_scheme(text : String) -> (String, StringView, Bool) raise UrlError {
+fn split_scheme(
+  text : String,
+  default_scheme~ : String?,
+) -> (String, StringView, Bool) raise UrlError {
   if text.find(":/") is Some(at) && at > 0 {
     let scheme = text[:at].to_owned()
     if scheme
@@ -200,6 +204,10 @@ fn split_scheme(text : String) -> (String, StringView, Bool) raise UrlError {
       }
       return (scheme, rest, false)
     }
+  }
+  // --proto-default takes the place of the guess.
+  if default_scheme is Some(scheme) {
+    return (scheme, text[:], true)
   }
   let lower = text.to_lower()
   for prefix in ["ftp.", "dict.", "ldap.", "imap.", "smtp.", "pop3."] {

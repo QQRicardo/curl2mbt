@@ -79,6 +79,12 @@ CASES = [
     ["-H", "Authorization: Basic dTpw", "U"],
     ["-H", "@hdr", "-d", "x", "U"],
     ["-b", "jar", "U/p/q/r"],
+    ["-L", "--proto", "=http", "U/r/302?to=//HOSTV/x"],
+    ["-L", "--proto-redir", "=https", "U/r/302?to=/t"],
+    ["-L", "--proto", "-https", "--proto-redir", "-http", "U/r/302?to=/t"],
+    ["--proto-default", "http", "HOSTV/x"],
+    ["--proto-default", "https", "-k", "HOSTS/x"],
+    (["--proto", "=https", "U"], ["disabled-protocol"]),
     ["-w", "a%output{wo}b%{http_code}%output{>>wo}c%{stdout}d", "U"],
     ["-w", "x%output{>>old}y%{stderr}z", "U"],
     ["-w", "%output{exists}x%output{}y", "U"],
@@ -650,6 +656,8 @@ def main():
         text = text.replace("HOSTV", servers["V"].authority)
         text = text.replace("HOSTP", servers["P"].authority)
         text = text.replace("HOSTZ", servers["Z"].authority)
+        if "S" in servers:
+            text = text.replace("HOSTS", servers["S"].authority)
         for name, server in servers.items():
             scheme = "https" if name in ("S", "Z") else "http"
             for before in ("", "=", " "):
@@ -708,7 +716,7 @@ def main():
             text = case.replace("curl U", "curl http://" + servers["U"].authority)
             arguments = ["--text", text]
         else:
-            if any(a.startswith("S/") for a in case) and "S" not in servers:
+            if any(a.startswith("S/") or "HOSTS" in a for a in case) and "S" not in servers:
                 print("skipped, no openssl: %r" % case)
                 continue
             arguments = ["curl"] + [fill(a) for a in case]

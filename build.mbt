@@ -113,6 +113,7 @@ fn Settings::parse_the_url(self : Settings) -> ParsedUrl? {
     self.url_with_data(text),
     globbing=!self.globoff,
     path_as_is=self.path_as_is,
+    default_scheme?=self.proto_default,
   ) catch {
     UrlError({ code, message, help, }) => {
       self.report.error(code, message, help?, location~)
@@ -123,7 +124,7 @@ fn Settings::parse_the_url(self : Settings) -> ParsedUrl? {
     self.report.add(
       Note,
       "guessed-scheme",
-      "the URL has no scheme, so curl uses http",
+      "the URL has no scheme, so curl uses \{parsed.url.scheme}",
       location~,
     )
   }
@@ -258,6 +259,7 @@ fn Settings::build(self : Settings) -> RequestPlan? {
       location~,
     )
   }
+  let redirect_protocols = self.allowed_redirects(url)
   let output_file = self.output_file(url)
   let proxy = self.build_proxy(url)
   self.check_output_options(output_file)
@@ -307,6 +309,11 @@ fn Settings::build(self : Settings) -> RequestPlan? {
     etag_compare: self.etag_compare.map(entry => entry.0),
     etag_save: self.etag_save.map(entry => entry.0),
     header_files: self.header_files,
+    redirect_protocols: if self.follow {
+      redirect_protocols
+    } else {
+      ["http", "https"]
+    },
     cookie_files: self.cookie_files.map(entry => entry.0),
     time_condition: self.time_cond.map(entry => entry.0),
     retry: self.build_retry(),

@@ -163,6 +163,11 @@ pub fn RequestPlan::to_json(self : RequestPlan) -> Json {
   if self.etag_save is Some(path) {
     out["etag_save"] = Json::string(path)
   }
+  if self.redirect_protocols != ["http", "https"] {
+    out["redirect_protocols"] = Json::array(
+      self.redirect_protocols.map(scheme => Json::string(scheme)),
+    )
+  }
   if self.stderr_file is Some(path) {
     out["stderr_file"] = Json::string(path)
   }
@@ -397,6 +402,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     "output_file", "create_dirs", "max_time_ms", "retry", "write_out", "proxy", "no_clobber",
     "remove_on_error", "max_filesize", "connect_timeout_ms", "request_target", "etag_compare",
     "etag_save", "time_condition", "header_files", "cookie_files", "stderr_file",
+    "redirect_protocols",
   ])
   if plan.integer("version", min=1) != Some(plan_version) {
     bad_plan("version", "must be \{plan_version}")
@@ -526,6 +532,26 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     }
   }
   let etag_save = etag_file("etag_save")
+  let redirect_protocols : Array[String] = match
+    plan.fields.get("redirect_protocols") {
+    None => ["http", "https"]
+    Some(Array(items)) if plan.flag("follow_redirects") => {
+      let schemes = items.map(item => {
+        match item {
+          String(scheme) if scheme is ("http" | "https") => scheme
+          _ => bad_plan("redirect_protocols", "must hold http and https")
+        }
+      })
+      if !(schemes is ([] | ["http"] | ["https"])) {
+        bad_plan(
+          "redirect_protocols", "must leave out http or https, each at most once",
+        )
+      }
+      schemes
+    }
+    Some(_) =>
+      bad_plan("redirect_protocols", "must be an array, with follow_redirects")
+  }
   let stderr_file = match plan.fields.get("stderr_file") {
     None => None
     Some(String(path)) if path != "" && !path.contains("\u0000") =>
@@ -746,6 +772,7 @@ pub fn RequestPlan::from_json(json : Json) -> RequestPlan raise PlanError {
     header_files,
     cookie_files,
     stderr_file,
+    redirect_protocols,
     time_condition,
     retry,
     write_out,

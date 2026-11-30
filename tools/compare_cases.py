@@ -357,6 +357,8 @@ ARGV_CASES = [("same", case) for case in [
     (rejected("file-not-supported"), ["-H", "@-", U]),
     (rejected("conflicting-options"), ["-b", "x", "-H", "Cookie: a=b", U]),
     (rejected("file-not-supported"), ["-b", "-", U]),
+    (rejected("disabled-protocol"), ["--proto", "-all,ftp", U]),
+    (rejected("unsupported-protocol"), ["--proto-default", "ftp", U]),
     (rejected("bad-header-name"), ["-H", " X: 1", U]),
     (rejected("bad-header-name"), ["-H", "X : 1", U]),
     (rejected("bad-header-name"), ["-H", ": v", U]),

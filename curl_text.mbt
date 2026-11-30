@@ -202,6 +202,13 @@ fn RequestPlan::curl_arguments(
   if self.stderr_file is Some(path) {
     option("--stderr", Argument::text(path))
   }
+  if self.redirect_protocols != ["http", "https"] {
+    let allowed = match self.redirect_protocols {
+      [scheme] => "=" + scheme
+      _ => "-all"
+    }
+    option("--proto-redir", Argument::text(allowed))
+  }
   for path in self.cookie_files {
     option("-b", Argument::text(path))
   }

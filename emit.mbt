@@ -901,6 +901,7 @@ fn Emitter::request_statements(
   out.push(
     "    let (next_origin, next_path) = redirect_target(origin, path, location)",
   )
+  out.append(self.redirect_protocol_statements())
   out.push("    origin = next_origin")
   out.push("    path = next_path")
   out.push("  }")

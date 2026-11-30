@@ -106,6 +106,9 @@ pub struct RequestPlan {
   /// If-None-Match when the request is made, after the other fields; `""`
   /// if there is no such file or it is empty.
   etag_compare : String?
+  /// `--proto` and `--proto-redir`: the schemes, `http` and `https` in
+  /// this order, that a redirect of `-L` may lead to; both without them.
+  redirect_protocols : Array[String]
   /// `-b FILE`: files of cookies in the format of Netscape, read when the
   /// request is made. The cookies of them that curl would send go before
   /// those of `-b NAME=VALUE`.

@@ -133,6 +133,12 @@ priv struct Settings {
   cookie_files : Array[(String, Location)]
   /// `--stderr`.
   mut stderr_file : String?
+  /// Whether `--proto` allows http and https.
+  mut proto : ((Bool, Bool), Location)?
+  /// Whether `--proto-redir` allows http and https.
+  mut proto_redir : ((Bool, Bool), Location)?
+  /// `--proto-default`, in lower case.
+  mut proto_default : String?
 }
 
 ///|
@@ -451,6 +457,9 @@ fn Settings::new(report : Report, windows~ : Bool) -> Settings {
     header_files: [],
     cookie_files: [],
     stderr_file: None,
+    proto: None,
+    proto_redir: None,
+    proto_default: None,
   }
 }
 
@@ -638,6 +647,7 @@ fn Settings::apply(self : Settings, option : Occurrence) -> Unit {
     "max-filesize" => self.apply_max_filesize(option)
     "write-out" => self.apply_write_out(option)
     "stderr" => self.apply_stderr(option)
+    "proto" | "proto-redir" | "proto-default" => self.apply_protocols(option)
     "max-time" => self.apply_max_time(option)
     "connect-timeout" => self.apply_connect_timeout(option)
     "request-target" => self.apply_request_target(option)
