@@ -15,6 +15,7 @@ blanks around their values.
 import glob
 import json
 import os
+import re
 import shutil
 import socket
 import ssl
@@ -238,6 +239,13 @@ CASES = [
     ["-w", "[%{redirect_url}]", "U/r/307?to=V/t"],
     ["-w", "[%{redirect_url}]", "U/r/304"],
     ["-w", "[%{redirect_url}]", "U/status/200?etag=x"],
+    # Times differ from run to run: the comparison takes what is in <> as
+    # a number of that form, and [] as it is.
+    ["-w", "<%{time_total}><%{time_starttransfer}><%{speed_download}>[%{time_redirect}]", "U"],
+    ["-L", "-w", "<%{time_total}><%{time_redirect}><%{speed_download}>[%{num_redirects}]", "U/r/302?to=/t"],
+    ["-L", "-d", "x", "-w", "<%{time_starttransfer}>%{stderr}<%{time_total}>", "U/r/303?to=/t"],
+    (["-w", "%{time_connect}", "U"], ["unsupported-value"]),
+    (["-w", "%{size_upload}", "-d", "x", "U"], ["unsupported-value"]),
     ["-L", "-w", "[%{scheme}][%{redirect_url}][%header{etag}]", "U/r/302?to=/t%3Fetag=%2522f%2522&etag=%22r%22"],
     ["-o", "out", "-w", "[%{filename_effective}]", "U"],
     ["--no-clobber", "-o", "old", "-w", "[%{filename_effective}]", "U"],
@@ -606,6 +614,12 @@ def normal(requests, plan):
     return out
 
 
+def measured(output):
+    """What is written, with each time or speed in <> in place of its value."""
+    output = re.sub(rb"<[0-9]+\.[0-9]{6}>", b"<time>", output)
+    return re.sub(rb"<[0-9]+>", b"<speed>", output)
+
+
 def run_in(files, command, environment):
     """Runs `command` in a new copy of `files`, with a directory `exists` and
     a file `old`, and gives what it changed there: `None` for what it
@@ -768,7 +782,8 @@ def main():
         theirs, their_files = run_in(files, run, environment)
         their_requests = normal(REQUESTS, plan)
         # With -I and -f, curl shows other things than the body.
-        output = "-I" in case or (theirs.returncode != 0) or ours.stdout == theirs.stdout
+        output = ("-I" in case or (theirs.returncode != 0)
+                  or measured(ours.stdout) == measured(theirs.stdout))
         if (our_requests != their_requests or not output or our_files != their_files
                 or (ours.returncode == 0) != (theirs.returncode == 0)):
             failures.append("%r\nprogram %r %r %d %r %r\ncurl    %r %r %d %r %r" % (

@@ -81,7 +81,12 @@ fn parse_write_out(text : String) -> Result[Array[WriteOutPart], String] {
             flush()
             parts.push(ToStdout)
           }
-          _ if write_out_variables.contains(name) => {
+          _ if write_out_unmeasured.contains(name) =>
+            return Err(
+              "%{\{name}} of -w is not supported, because a program does not see that part of the connection",
+            )
+          _ if write_out_variables.contains(name) ||
+            write_out_times.contains(name) => {
             flush()
             parts.push(Variable(name))
           }
@@ -171,7 +176,7 @@ fn Settings::apply_write_out(self : Settings, option : Occurrence) -> Unit {
         option,
         "unsupported-value",
         message,
-        help="programs write %{http_code}, %{response_code}, %{content_type}, %{size_download}, %{num_redirects}, %{url_effective}, %{method}, %{scheme}, %{urlnum}, %{filename_effective}, %{redirect_url}, %header{name}, %{stderr}, %{stdout} and %output{file}",
+        help="programs write %{http_code}, %{response_code}, %{content_type}, %{size_download}, %{num_redirects}, %{url_effective}, %{method}, %{scheme}, %{urlnum}, %{filename_effective}, %{redirect_url}, %{time_total}, %{time_starttransfer}, %{time_redirect}, %{speed_download}, %header{name}, %{stderr}, %{stdout} and %output{file}",
       )
   }
 }

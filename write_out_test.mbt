@@ -43,7 +43,7 @@ test "the text of -w" {
 
 ///|
 test "texts of -w that are rejected" {
-  assert_eq(write_out_errors(["-w", "%{time_total}"]), ["unsupported-value"])
+  assert_eq(write_out_errors(["-w", "%{time_connect}"]), ["unsupported-value"])
   assert_eq(write_out_errors(["-w", "%{nope}"]), ["unsupported-value"])
   assert_eq(write_out_errors(["-w", "%{HTTP_CODE}"]), ["unsupported-value"])
   assert_eq(write_out_errors(["-w", "%header{x-a}"]), [])
@@ -116,7 +116,7 @@ test "-w in plans and commands" {
   assert_eq(again.write_out, Some("%{http_code}"))
   let bad = plan.to_json()
   guard bad is Object(fields) else { fail("not an object") }
-  fields["write_out"] = Json::string("%{time_total}")
+  fields["write_out"] = Json::string("%{time_queue}")
   assert_true(
     try @curl2mbt.RequestPlan::from_json(bad) catch {
       _ => true

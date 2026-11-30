@@ -755,6 +755,7 @@ fn Emitter::request_statements(
       out.push("  client.write(body)")
     }
     out.push("  let response = client.end_request()")
+    out.append(self.timing_response("  "))
     out.append(self.etag_saved("  "))
     out.push("  (response, client.read_all())")
     return out
@@ -777,6 +778,7 @@ fn Emitter::request_statements(
     out.push("  let mut referer = \{first_referer}")
   }
   out.push("  for redirects = 0; ; redirects = redirects + 1 {")
+  out.append(self.timing_redirect())
   out.append(self.connect_statements("    ", "origin", trust, proxy))
   out.push("    defer client.close()")
   // --location-trusted sends them to every host.
@@ -868,6 +870,7 @@ fn Emitter::request_statements(
     out.push("    }")
   }
   out.push("    let response = client.end_request()")
+  out.append(self.timing_response("    "))
   out.append(self.etag_saved("    "))
   out.push("    let location = match response.headers.get(\"Location\") {")
   out.push("      Some(location) if response.code is (300..<400) =>")
@@ -1066,6 +1069,7 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
     )
   }
   lines.append(self.transfer_code())
+  lines.append(self.timing_code())
   lines.append([
     "///|",
     "/// \{plan.http_method} \{plan.url.scheme}://\{plan.url.authority()}\{plan.url.path}",
@@ -1074,6 +1078,7 @@ fn Emitter::emit(self : Emitter, secrets : Secrets) -> Emitted raise EmitError {
   for name, variable in self.environment {
     lines.push("  let \{variable} = env(\"\{name}\")")
   }
+  lines.append(self.timing_start())
   if plan.etag_compare is Some(path) {
     lines.push(
       "  let if_none_match = etag_to_compare(\"\{escape_text(path)}\")",
@@ -1532,6 +1537,8 @@ fn Emitter::write_out_statements(
         lets[variable] = "response.headers.get(\"\{name}\").unwrap_or(\"\")"
         pending.write_string("\\{\{variable}}")
       }
+      Variable(name) if write_out_times.contains(name) =>
+        pending.write_string(self.time_expression(name, lets, body_written~))
       Variable(name) => {
         let tracked = self.transfer_fields()
         let expression = match name {

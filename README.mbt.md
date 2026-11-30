@@ -200,7 +200,7 @@ dependency and works on every backend; the programs run on native and wasm.
 | Where the response goes | `-o`, `-O`, `--remote-name-all`, `--output-dir`, `--create-dirs`, `--no-clobber`, `--remove-on-error`, `--max-filesize`; the first of `-o` and `-O` counts, and a later one is reported; `--no-clobber` and `--remove-on-error` not together with `--retry` |
 | ETags | `--etag-compare` and `--etag-save` with the name of a file |
 | Time conditions | `-z` with a date, read with the rules of curl, or the name of a file, after `-`, `=` or `+` |
-| What is written after the body | `-w` with `%{http_code}`, `%{response_code}`, `%{content_type}`, `%{size_download}`, `%{num_redirects}`, `%{url_effective}`, `%{method}`, `%{scheme}`, `%{urlnum}`, `%{filename_effective}`, `%{redirect_url}`, `%header{name}`, `%{stderr}`, `%{stdout}` and `%output{FILE}`, `%%` and the escapes of curl; `--stderr` |
+| What is written after the body | `-w` with `%{http_code}`, `%{response_code}`, `%{content_type}`, `%{size_download}`, `%{num_redirects}`, `%{url_effective}`, `%{method}`, `%{scheme}`, `%{urlnum}`, `%{filename_effective}`, `%{redirect_url}`, `%{time_total}`, `%{time_starttransfer}`, `%{time_redirect}`, `%{speed_download}`, `%header{name}`, `%{stderr}`, `%{stdout}` and `%output{FILE}`, `%%` and the escapes of curl; `--stderr` |
 | Variables | `--variable` with `name=value` or `%NAME`, which stays a reference to the environment variable; `--expand-` before any option that takes a value, with `{{name}}` and the functions `trim`, `json`, `url`, `b64` and `64dec` |
 | Reported as without effect on the request | options about headers in the output, progress and connection reuse |
 
@@ -373,6 +373,17 @@ Programs differ from curl in this:
 - `%{url_effective}` is rejected for a URL with a fragment, and a program
   that writes it stops at a redirect with a fragment, because curl writes the
   fragment.
+- Programs measure `%{time_total}`, `%{time_starttransfer}`,
+  `%{time_redirect}` and `%{speed_download}` with the clock of
+  moonbitlang/async, which counts milliseconds, so the last three digits of
+  a time are always `000` where curl counts microseconds. A program starts
+  its clock when it starts the request, after it has read files and
+  variables, and again for each retry, and `%{time_starttransfer}` ends when
+  the head of the last response has been read, where curl ends it at its
+  first byte. `%{speed_download}` counts the body of the last response over
+  the time since its request started, at least one millisecond. The times of
+  name lookup, connecting, TLS and the upload are rejected, since
+  moonbitlang/async does all of that inside one call.
 
 ## How it is checked
 

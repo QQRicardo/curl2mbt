@@ -324,7 +324,7 @@ ARGV_CASES = [("same", case) for case in [
     (rejected("conflicting-options"), ["-T", "f", "-G", U]),
     (rejected("conflicting-options"), ["-T", "f", "-r", "0-1", U]),
     (rejected("several-uploads"), ["-T", "f", "-T", "empty", U]),
-    (rejected("unsupported-value"), ["-w", "%{time_total}", U]),
+    (rejected("unsupported-value"), ["-w", "%{time_namelookup}", U]),
     (rejected("unsupported-value"), ["--max-filesize", "1kb", U]),
     (rejected("unsupported-value"), ["--max-filesize", "9P", U]),
     (rejected("unsupported-value"), ["--connect-timeout", "-1", U]),
